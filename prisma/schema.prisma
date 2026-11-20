@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Language {
+  C
+  PYTHON
+  JAVA
+}
+
+enum Status {
+  QUEUED
+  RUNNING
+  FINISHED
+}
+
+enum Verdict {
+  AC
+  WA
+  TLE
+  MLE
+  RE
+  CE
+  SYSTEM_ERROR
+}
+
+enum Mode {
+  OFFICIAL
+  SAMPLE
+}
+
+model User {
+  id          String       @id @default(cuid())
+  githubId    String       @unique
+  handle      String
+  displayName String
+  avatarUrl   String?
+  role        Role         @default(USER)
+  createdAt   DateTime     @default(now())
+  submissions Submission[]
+}
+
+model Problem {
+  id            String       @id @default(cuid())
+  slug          String       @unique
+  number        Int          @unique
+  title         String
+  statementMd   String
+  difficulty    String
+  tags          String[]
+  timeLimitMs   Int
+  memoryLimitMb Int
+  isPublished   Boolean      @default(false)
+  revision      String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  cases         TestCase[]
+  submissions   Submission[]
+}
+
+model TestCase {
+  id             String  @id @default(cuid())
+  problemId      String
+  problem        Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  order          Int
+  input          String
+  expectedOutput String
+  isSample       Boolean
+
+  @@unique([problemId, isSample, order])
+}
+
+model Submission {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id])
+  problemId    String
+  problem      Problem   @relation(fields: [problemId], references: [id])
+  revision     String
+  language     Language
+  sourceCode   String
+  mode         Mode      @default(OFFICIAL)
+  status       Status    @default(QUEUED)
+  verdict      Verdict?
+  timeMs       Int?
+  memoryKb     Int?
+  errorSummary String?
+  attempt      String?
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}

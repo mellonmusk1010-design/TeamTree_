@@ -1,0 +1,12 @@
+{
+  "number": 1002,
+  "slug": "quiet-link",
+  "title": "조용한 회선",
+  "difficulty": "기초",
+  "tags": [
+    "배열",
+    "구현"
+  ],
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256
+}

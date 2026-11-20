@@ -1,0 +1,76 @@
+name: teamtree
+x-app: &app
+  build: .
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+x-data: &data
+  DATABASE_URL: postgresql://teamtree:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/teamtree
+  REDIS_URL: redis://redis:6379
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: teamtree
+      POSTGRES_USER: teamtree
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U teamtree -d teamtree"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
+    volumes: ["queue:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    environment: *data
+    command: ["sh","-ec","npm run db:migrate && npm run problems:import -- --publish-new"]
+    networks: [data]
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    <<: *app
+    environment:
+      <<: *data
+      JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
+      ADMIN_GITHUB_IDS: ${ADMIN_GITHUB_IDS:-}
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [entry,data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  worker:
+    <<: *app
+    environment:
+      <<: *data
+      JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
+      JUDGE_URL: ${JUDGE_URL:-}
+      JUDGE_TOKEN: ${JUDGE_TOKEN:-}
+      JUDGE_LANGUAGE_C: ${JUDGE_LANGUAGE_C:-}
+      JUDGE_LANGUAGE_PYTHON: ${JUDGE_LANGUAGE_PYTHON:-}
+      JUDGE_LANGUAGE_JAVA: ${JUDGE_LANGUAGE_JAVA:-}
+    command: ["npm","run","worker"]
+    networks: [entry,data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+networks:
+  entry: {}
+  data: {internal: true}
+volumes:
+  pgdata: {}
+  queue: {}

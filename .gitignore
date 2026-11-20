@@ -10,3 +10,4 @@ secrets/
 playwright-report/
 test-results/
 public/monaco/
+generated/
