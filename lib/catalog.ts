@@ -35,17 +35,15 @@ export async function catalog(f: ReturnType<typeof filters>) {
           p.tags.includes(f.query)),
     );
     return {
-      items: rows
-        .slice((f.page - 1) * size, f.page * size)
-        .map((p) => ({
-          number: p.number,
-          slug: p.slug,
-          title: p.title,
-          difficulty: p.difficulty,
-          tags: p.tags,
-          timeLimitMs: p.timeLimitMs,
-          memoryLimitMb: p.memoryLimitMb,
-        })),
+      items: rows.slice((f.page - 1) * size, f.page * size).map((p) => ({
+        number: p.number,
+        slug: p.slug,
+        title: p.title,
+        difficulty: p.difficulty,
+        tags: p.tags,
+        timeLimitMs: p.timeLimitMs,
+        memoryLimitMb: p.memoryLimitMb,
+      })),
       total: rows.length,
       tags: [...new Set(all.flatMap((p) => p.tags))].sort(),
       page: f.page,
