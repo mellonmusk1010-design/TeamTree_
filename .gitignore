@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env*
+!.env.example
+private-problems/
+secrets/
+*.pem
+*.key
+*.tsbuildinfo
+playwright-report/
+test-results/
+public/monaco/
