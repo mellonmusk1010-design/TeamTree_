@@ -1,0 +1,39 @@
+name: Judge0 비실행 설정 검사
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - deploy/judge0-offline.compose.yaml
+      - scripts/judge-host-check.sh
+      - .github/workflows/judge0-offline.yml
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 격리 구성과 점검 스크립트 검사
+        run: |
+          set -eu
+          sh -n scripts/judge-host-check.sh
+          sh scripts/judge-host-check.sh > /dev/null
+          docker compose -f deploy/judge0-offline.compose.yaml config --format json |
+            jq -e '
+              (.services | keys == ["policy"]) and
+              (.services.policy |
+                .network_mode == "none" and .read_only == true and
+                .user == "1000:1000" and .cap_drop == ["ALL"] and
+                .security_opt == ["no-new-privileges:true"] and
+                .entrypoint == ["ruby", "-e"] and
+                .environment.MAINTENANCE_MODE == "true" and
+                .pids_limit == 16 and
+                ([.ports,.volumes,.devices,.cap_add,.privileged,.pid,.ipc,.build,.configs,.secrets] | all(. == null or . == false)))'
+      - name: 공식 이미지의 설정 모듈만 읽고 종료
+        run: |
+          set -eu
+          docker compose -f deploy/judge0-offline.compose.yaml run --rm -T --no-deps policy
