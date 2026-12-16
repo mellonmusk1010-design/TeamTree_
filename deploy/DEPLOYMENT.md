@@ -4,6 +4,8 @@
 
 [Ubuntu 검증 결과](https://github.com/mellonmusk1010-design/TeamTree_/actions/runs/49832633813)에서 컨테이너 기동과 시연 제출, 백업의 별도 DB 복원을 확인했다. 학교 서버 환경에서의 검증은 남아 있다.
 
+개인 VMware에서 먼저 시연할 때는 [VM 전용 절차](VMWARE.md)를 사용한다. 두 환경은 별도의 Compose 프로젝트와 비밀 설정을 사용한다.
+
 ## 1. 호스트 확인
 
 ```bash
@@ -143,4 +145,4 @@ cd "$HOME/TeamTree_"
 
 학교 VM에 연결하거나 실제 언어를 실행하지 않았다. [Judge0 공식 배포 구성](https://github.com/judge0/judge0/blob/master/docker-compose.yml)은 서버와 worker에 privileged 권한을 요청한다. 격리 기능에 필요한 커널 자원 접근이 호스트 전체에 영향을 줄 수 있으므로 학교 웹 호스트에 그대로 설치하지 않는다. 별도 VM의 네트워크 차단·자원 제한과 패치 검증은 [보안 기준](../docs/SECURITY.md)을 따른다.
 
-전용 호스트가 검증된 뒤에만 관리자가 `/languages`로 C, Python, Java 버전과 ID를 확인한다. worker 전용 JUDGE_URL, JUDGE_TOKEN, JUDGE_LANGUAGE_C, JUDGE_LANGUAGE_PYTHON, JUDGE_LANGUAGE_JAVA, 비공개 케이스와 인증이 필요하다. 실제 경로에는 judge 프로필과 두 실행 설정이 모두 필요하다. 지금은 시연 설정을 유지한다.
+전용 호스트가 검증된 뒤에만 관리자가 `/languages`로 C, Python, Java 버전과 ID를 확인한다. worker 전용 JUDGE_URL, JUDGE_TOKEN, JUDGE_LANGUAGE_C, JUDGE_LANGUAGE_PYTHON, JUDGE_LANGUAGE_JAVA, 비공개 케이스와 인증이 필요하다. 실제 경로에는 judge 프로필과 JUDGE_MODE=judge0, JUDGE_ENABLED=true, JUDGE_ISOLATION_VERIFIED=true가 모두 필요하다. 지금은 시연 설정을 유지한다.

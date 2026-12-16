@@ -54,14 +54,23 @@ async function start() {
   }
   judgeConfig();
   await probe();
-  const worker = new Worker(queueName, (job) => processId(job.data.id), {
-    connection: redisConnection(),
-    concurrency: 1,
-  });
+  const worker = new Worker(
+    queueName,
+    async (job) => {
+      // 채점 정책 변경 직후에도 대기 중인 소스를 그대로 전달하지 않는다.
+      await probe();
+      return processId(job.data.id);
+    },
+    {
+      connection: redisConnection(),
+      concurrency: 1,
+    },
+  );
   worker.on("error", () => console.error("작업 연결 오류"));
   let closing = false;
   async function sync() {
     try {
+      await probe();
       const rows = await db.submission.findMany({
         where: { status: { in: ["QUEUED", "RUNNING"] } },
         orderBy: { createdAt: "asc" },
@@ -74,10 +83,11 @@ async function start() {
           removeOnComplete: true,
           removeOnFail: true,
         });
-      const version = await probe();
-      if (!version?.version) throw Error("호스트 확인 실패");
       await (await jobs().client).set(pulseKey, "1", { PX: 20000 });
     } catch {
+      await jobs()
+        .client.then((client) => client.del(pulseKey))
+        .catch(() => {});
       console.error("채점 연결 또는 대기열 동기화 실패");
     }
     if (!closing) setTimeout(sync, 5000);

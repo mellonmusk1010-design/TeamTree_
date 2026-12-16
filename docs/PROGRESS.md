@@ -11,6 +11,14 @@
 원격 main의 ccbce98에는 README.md만 있었다. 기존 이력에서 작업 브랜치를 분기했다.
 격리 호스트와 학교 배포 정보는 제공되지 않았다. 기본 모드는 실행 차단이다.
 
+## 2026-12-17 VMware 임시 서버 준비
+
+- VMware의 두 번째 Ubuntu 서버를 시연 대상으로 확인했다. 게스트 점검에서 논리 CPU 2개, Ubuntu 26.04, RAM 가용 2.8GiB, Docker 설치 후 디스크 여유 5.9GiB를 확인했다. 네트워크는 NAT다. VM 연결 정보와 실제 환경 파일은 저장소에서 제외한다.
+- `1cb9133`에서 독립 프로젝트와 전용 볼륨, 사설 주소 바인딩, 메모리·디스크·포트 및 이름 충돌 검사, 웹 이미지 공유, PostgreSQL 초기화, Redis 확인과 백업을 추가했다. 설치와 이전 절차는 [VMware 안내](../deploy/VMWARE.md)에 있다.
+- [첫 Ubuntu 실행](https://github.com/mellonmusk1010-design/TeamTree_/actions/runs/49837736134)에서 일반 배포와 전체 검증 작업은 통과했다. VM 구성도 빌드, DB 초기화, 문제 5개, Redis, 시연 제출과 기록 조회를 통과했다. 백업 명령이 버전 문자열도 표준 출력에 기록해 경로 검사가 실패했다. 버전 출력은 표준 오류로 분리했다.
+- Windows에서 lint, typecheck, 단위 검사 9개, 문제 5개 검증, Prisma 스키마 검사, 비활성 worker 종료를 확인했다. WSL에서 Compose 구성과 셸 문법을 확인했다. VM 구성은 JUDGE_MODE=demo, JUDGE_ENABLED=false로 고정한다.
+- 별도 채점 서버 연결은 보류했다. worker는 격리 승인 누락이나 응답 정책 불일치 시 전송을 막는다. Judge0의 일반 문자열 버전 응답과 설정 검사는 모의 API로만 확인했다.
+
 ## 2026-12-17 공식 저장소 전환 및 시연 검증
 
 [TeamTree_ main](https://github.com/mellonmusk1010-design/TeamTree_)이 유일한 원격이다. 이전 저장소와 새 저장소의 초기 커밋은 각각 `ccbce98`, `05911cf`였고 README 한 개씩만 있었다. 이전 브랜치의 커밋 4개와 미커밋 파일 14개를 로컬 `codex/platform-foundation`의 `63989a1`까지 보존했다. 공개용 사본은 학교 이메일을 GitHub 비공개 주소로 바꾸고 각 커밋의 파일 트리를 대조했다. 두 루트를 포함한 `77d83b7`과 원본 작업의 파일 차이는 없다. 새 원격에만 일반 푸시했다.

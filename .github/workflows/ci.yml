@@ -25,7 +25,9 @@ jobs:
             -d '{"problemSlug":"packet-labels","language":"PYTHON","sourceCode":"demo"}' \
             "$base/api/submissions" | jq -e '.status=="DEMO"'
           curl -fsS -b "$jar" "$base/api/submissions" | jq -e '.items[0].status=="DEMO" and .items[0].verdict==null'
-          test -s "$(sh scripts/vm-demo.sh backup)"
+          backup=$(sh scripts/vm-demo.sh backup)
+          test -s "$backup"
+          echo 'VM 백업 파일 검사 통과'
           test -z "$(docker ps -q --filter label=com.docker.compose.project=teamtree-vm --filter label=com.docker.compose.service=worker)"
   linux-demo:
     runs-on: ubuntu-latest

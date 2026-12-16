@@ -57,6 +57,12 @@ export function judgeConfig() {
   };
   if (
     url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/" ||
+    new Set(Object.values(languages)).size !== 3 ||
     !token ||
     Object.values(languages).some((n) => !Number.isSafeInteger(n) || n <= 0)
   )
@@ -72,17 +78,42 @@ async function request(path: string, init: RequestInit = {}) {
     headers: { "X-Auth-Token": token, "Content-Type": "application/json" },
   });
   if (!res.ok) throw Error("채점 호스트 통신 오류");
-  return res.json();
+  const reader = res.body?.getReader();
+  if (!reader) throw Error("채점 응답 누락");
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > 512 * 1024) {
+      await reader.cancel();
+      throw Error("채점 응답 크기 초과");
+    }
+    parts.push(part.value);
+  }
+  const text = Buffer.concat(parts).toString("utf8");
+  return path === "/version" ? text.trim() : JSON.parse(text);
 }
 export async function probe() {
-  const [version, list] = await Promise.all([
+  const [version, list, config] = await Promise.all([
     request("/version"),
     request("/languages"),
+    request("/config_info"),
   ]);
   const ids = judgeConfig().languages;
   const patterns = { C: /^C(?:\s|$)/, PYTHON: /^Python\b/i, JAVA: /^Java\b/i };
   if (
-    !version?.version ||
+    version !== "1.13.1" ||
+    config?.maintenance_mode !== false ||
+    config.enable_network !== false ||
+    config.allow_enable_network !== false ||
+    config.enable_callbacks !== false ||
+    config.enable_additional_files !== false ||
+    config.enable_command_line_arguments !== false ||
+    config.enable_compiler_options !== false ||
+    config.enable_wait_result !== false ||
+    config.enable_batched_submissions !== false ||
     !Array.isArray(list) ||
     !(Object.keys(ids) as Language[]).every((lang) =>
       list.some(
@@ -91,7 +122,7 @@ export async function probe() {
     )
   )
     throw Error("채점 호스트 또는 언어 설정 오류");
-  return version;
+  return { version };
 }
 export async function runCase(
   source: string,

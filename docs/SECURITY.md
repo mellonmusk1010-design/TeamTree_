@@ -13,7 +13,9 @@
 
 ## 실행 게이트
 
-격리 검증 후 운영자가 worker에 JUDGE_URL(HTTPS), JUDGE_TOKEN, 실제 호스트에서 확인한 C/PYTHON/JAVA 언어 ID를 지정하고 웹과 worker에 JUDGE_MODE=judge0와 JUDGE_ENABLED=true를 함께 적용한다. Compose의 judge 프로필이 별도로 필요하다. worker는 시작 전 /version과 /languages에서 호스트 응답 및 설정 ID와 언어 이름의 일치를 검사한다. worker 프로세스가 준비 신호를 보내기 전에는 요청이 거부된다. Compose에는 Judge 런타임이 포함되지 않는다.
+격리 검증 후 운영자가 worker에 JUDGE_URL(HTTPS), JUDGE_TOKEN, 실제 호스트에서 확인한 C/PYTHON/JAVA 언어 ID를 지정하고 웹과 worker에 JUDGE_MODE=judge0, JUDGE_ENABLED=true와 JUDGE_ISOLATION_VERIFIED=true를 함께 적용한다. 마지막 값은 책임자의 외부 격리 검증 완료 기록이다. 환경 변수 자체로 VM 격리가 증명되지는 않는다. Compose의 judge 프로필이 별도로 필요하다. worker는 시작 전 /version과 /languages에서 호스트 응답 및 설정 ID와 언어 이름의 일치를 검사한다. worker 프로세스가 준비 신호를 보내기 전에는 요청이 거부된다. Compose에는 Judge 런타임이 포함되지 않는다.
+
+[v1.13.1의 버전 응답](https://github.com/judge0/judge0/blob/v1.13.1/app/controllers/info_controller.rb)은 일반 문자열이다. 현재 어댑터는 해당 버전만 허용하며 다른 버전은 검토 후 변경한다. [설정 조회](https://github.com/judge0/judge0/blob/v1.13.1/app/helpers/config.rb)에서 네트워크·네트워크 허용 옵션·콜백·추가 파일·명령행 인자·컴파일 옵션·동기 대기·배치 제출 및 유지보수 모드가 모두 꺼져 있어야 한다. worker가 시작할 때와 새 작업을 받을 때 이를 확인한다. 응답 하나의 상한은 512KiB다. 현재 검증은 모의 API로 한정한다. 실제 VM의 보안, 관리자 토큰과 네트워크 정책은 별도 검증이 필요하다.
 
 ## 판정 기준
 

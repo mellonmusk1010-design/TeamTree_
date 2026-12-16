@@ -54,6 +54,7 @@ services:
       <<: *data
       JUDGE_MODE: ${JUDGE_MODE:-demo}
       JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
+      JUDGE_ISOLATION_VERIFIED: ${JUDGE_ISOLATION_VERIFIED:-false}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
       AUTH_SECRET: ${AUTH_SECRET:-}
       AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
@@ -72,6 +73,7 @@ services:
       <<: *data
       JUDGE_MODE: ${JUDGE_MODE:-demo}
       JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
+      JUDGE_ISOLATION_VERIFIED: ${JUDGE_ISOLATION_VERIFIED:-false}
       JUDGE_URL: ${JUDGE_URL:-}
       JUDGE_TOKEN: ${JUDGE_TOKEN:-}
       JUDGE_LANGUAGE_C: ${JUDGE_LANGUAGE_C:-}

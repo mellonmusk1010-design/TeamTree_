@@ -21,7 +21,7 @@ elif command -v sudo >/dev/null && sudo docker --context default info >/dev/null
 else
   fail 'Docker 데몬 또는 권한을 확인하세요.'
 fi
-engine compose version
+engine compose version >&2
 conf=.teamtree/vm.env
 project=teamtree-vm
 compose() {
