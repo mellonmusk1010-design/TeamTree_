@@ -3,12 +3,14 @@ import Link from "next/link";
 import Markdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { ChevronRight, Clock3, MemoryStick } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { detail } from "@/lib/catalog";
 import { viewer } from "@/lib/auth";
 import { judgeReady } from "@/lib/queue";
 import { Workspace } from "@/components/workspace";
 import { Samples } from "@/components/samples";
+import styles from "@/components/workspace.module.css";
+export const metadata = { title: "문제 풀이" };
 export default async function ProblemPage({
   params,
 }: {
@@ -22,11 +24,17 @@ export default async function ProblemPage({
   ]);
   if (!p) notFound();
   return (
-    <div className="workspacePage">
-      <div className="crumb">
-        <Link href="/problems">문제 목록</Link>
-        <ChevronRight size={13} />
-        <span className="mono">{p.number}</span>
+    <div className={styles.page}>
+      <div className={styles.context}>
+        <Link href="/problems">
+          <ArrowLeft size={15} aria-hidden="true" />
+          문제 목록
+        </Link>
+        <div className={styles.identity}>
+          <span className="mono">#{p.number}</span>
+          <h1>{p.title}</h1>
+          <span className={styles.difficulty}>{p.difficulty}</span>
+        </div>
       </div>
       <Workspace
         key={p.slug}
@@ -36,26 +44,21 @@ export default async function ProblemPage({
         signed={!!user}
         owner={user?.id ?? "guest"}
       >
-        <div className="problemHead">
-          <span className="level">
-            <i data-level={p.difficulty} />
-            {p.difficulty}
-          </span>
-          <span className="mono">#{p.number}</span>
-        </div>
-        <h1>{p.title}</h1>
-        <div className="limits">
-          <span>
-            <Clock3 />
-            {p.timeLimitMs} ms
-          </span>
-          <span>
-            <MemoryStick />
-            {p.memoryLimitMb} MB
-          </span>
-          {p.tags.join(" · ")}
-        </div>
-        <article>
+        <dl className={styles.specs}>
+          <div>
+            <dt>시간 제한</dt>
+            <dd>{p.timeLimitMs} ms</dd>
+          </div>
+          <div>
+            <dt>메모리 제한</dt>
+            <dd>{p.memoryLimitMb} MB</dd>
+          </div>
+          <div>
+            <dt>태그</dt>
+            <dd>{p.tags.join(" · ")}</dd>
+          </div>
+        </dl>
+        <article className={styles.prose}>
           <Markdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
             {p.statementMd}
           </Markdown>

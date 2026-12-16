@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { viewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Publish } from "@/components/publish";
+export const metadata = { title: "문제 관리" };
 export default async function Admin() {
   if (!(await viewer())?.admin) notFound();
   const items = await db.problem.findMany({

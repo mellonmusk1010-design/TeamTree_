@@ -3,6 +3,7 @@ import Link from "next/link";
 import { viewer } from "@/lib/auth";
 import { ownedResult } from "@/lib/submissions";
 import { ResultPanel } from "@/components/result";
+export const metadata = { title: "제출 상세" };
 export default async function Submission({
   params,
 }: {

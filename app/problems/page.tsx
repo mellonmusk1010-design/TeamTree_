@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { BookOpen, ChevronLeft, ChevronRight, Database } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { filters, catalog } from "@/lib/catalog";
 import { viewer } from "@/lib/auth";
 import { db, databaseConfigured } from "@/lib/db";
 import { Filters } from "@/components/filters";
+import styles from "./catalog.module.css";
+
 export default async function Problems({
   searchParams,
 }: {
@@ -17,6 +20,14 @@ export default async function Problems({
     catalog(f),
     viewer(),
   ]);
+
+  function page(n: number) {
+    const q = new URLSearchParams(params);
+    q.set("page", String(n));
+    return "/problems?" + q;
+  }
+  if (f.page > pages) redirect(page(pages));
+
   const records = user
     ? await db.submission.findMany({
         where: {
@@ -31,96 +42,120 @@ export default async function Problems({
     solved = new Set(
       records.filter((r) => r.verdict === "AC").map((r) => r.problem.slug),
     );
-  function page(n: number) {
-    const q = new URLSearchParams(params);
-    q.set("page", String(n));
-    return "/problems?" + q;
+  function tagLinks(problemTags: string[]) {
+    return problemTags.map((tag) => {
+      const q = new URLSearchParams(params);
+      q.delete("page");
+      q.set("tag", tag);
+      return (
+        <Link key={tag} href={"/problems?" + q}>
+          {tag}
+        </Link>
+      );
+    });
   }
+  const filtered = Boolean(f.query || f.difficulty || f.tag);
   return (
-    <section className="container">
-      <div className="crumb">
-        <BookOpen size={15} /> 문제 보관함
+    <section
+      className={"container " + styles.catalog}
+      aria-labelledby="catalog-title"
+    >
+      <div className={styles.heading}>
+        <h1 id="catalog-title">문제 목록</h1>
+        {!databaseConfigured() && (
+          <span className={styles.demo}>공개 파일 시연</span>
+        )}
       </div>
-      <div className="titleline">
-        <h1>문제 목록</h1>
-        <span className="mode">
-          <i />
-          {databaseConfigured() ? "공개 문제" : "공개 파일 시연"}
-        </span>
-      </div>
-      <Filters {...f} tags={tags} />
-      <div className="listmeta">
-        <b>검색 결과</b>
-        <span>{total}문제</span>
-      </div>
-      <div className="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>번호</th>
-              <th>문제 제목</th>
-              <th>난이도</th>
-              <th>태그</th>
-              <th>내 풀이 상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((p) => (
+      <Filters
+        key={[f.query, f.difficulty, f.tag].join("/")}
+        {...f}
+        tags={tags}
+      />
+      <p className={styles.count}>
+        {filtered ? "검색 결과" : "전체"} <strong>{total}</strong>문제
+      </p>
+      <table className={styles.table} aria-label="문제 목록">
+        <thead>
+          <tr>
+            <th scope="col" className={styles.number}>
+              번호
+            </th>
+            <th scope="col">제목</th>
+            <th scope="col" className={styles.levelColumn}>
+              난이도
+            </th>
+            <th scope="col" className={styles.tagColumn}>
+              태그
+            </th>
+            {user && (
+              <th scope="col" className={styles.statusColumn}>
+                내 풀이
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((p) => {
+            const state = solved.has(p.slug)
+              ? "해결"
+              : attempted.has(p.slug)
+                ? "시도함"
+                : "미시도";
+            const links = tagLinks(p.tags);
+            return (
               <tr key={p.slug}>
-                <td className="mono">{p.number}</td>
-                <td>
-                  <Link className="problemLink" href={"/problems/" + p.slug}>
+                <td className={styles.number}>{p.number}</td>
+                <td className={styles.problem}>
+                  <Link
+                    href={"/problems/" + p.slug}
+                    className={styles.problemTitle}
+                  >
                     {p.title}
-                    <ChevronRight size={15} />
                   </Link>
+                  <div className={styles.compactMeta}>
+                    {user && <span>{state}</span>}
+                    {links}
+                  </div>
                 </td>
                 <td>
-                  <span className="level">
-                    <i data-level={p.difficulty} />
+                  <span className={styles.level}>
+                    <span
+                      aria-hidden="true"
+                      className={styles.steps}
+                      data-level={p.difficulty}
+                    >
+                      <i />
+                      <i />
+                      <i />
+                    </span>
                     {p.difficulty}
                   </span>
                 </td>
-                <td>
-                  <div className="tags">
-                    {p.tags.map((t) => (
-                      <Link
-                        key={t}
-                        href={"/problems?tag=" + encodeURIComponent(t)}
-                      >
-                        {t}
-                      </Link>
-                    ))}
-                  </div>
+                <td className={styles.tagColumn}>
+                  <div className={styles.tags}>{links}</div>
                 </td>
-                <td className="subtle">
-                  {user
-                    ? solved.has(p.slug)
-                      ? "해결"
-                      : attempted.has(p.slug)
-                        ? "시도함"
-                        : "미시도"
-                    : "로그인 필요"}
-                </td>
+                {user && <td className={styles.statusColumn}>{state}</td>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+      </table>
       {!items.length && (
-        <div className="empty">
-          <Database />
-          <h2>검색 결과가 없습니다</h2>
-          <Link href="/problems">전체 문제 보기</Link>
+        <div className={styles.empty}>
+          <h2>
+            {filtered ? "검색 결과가 없습니다" : "공개된 문제가 없습니다"}
+          </h2>
+          {filtered && <Link href="/problems">필터 초기화</Link>}
         </div>
       )}
-      <div className="pager">
+      <nav className={styles.pager} aria-label="문제 목록 페이지">
         {f.page > 1 ? (
           <Link aria-label="이전 페이지" href={page(f.page - 1)}>
-            <ChevronLeft />
+            <ChevronLeft size={16} />
           </Link>
         ) : (
           <button aria-label="이전 페이지" disabled>
-            <ChevronLeft />
+            <ChevronLeft size={16} />
           </button>
         )}
         <span>
@@ -128,14 +163,14 @@ export default async function Problems({
         </span>
         {f.page < pages ? (
           <Link aria-label="다음 페이지" href={page(f.page + 1)}>
-            <ChevronRight />
+            <ChevronRight size={16} />
           </Link>
         ) : (
           <button aria-label="다음 페이지" disabled>
-            <ChevronRight />
+            <ChevronRight size={16} />
           </button>
         )}
-      </div>
+      </nav>
     </section>
   );
 }

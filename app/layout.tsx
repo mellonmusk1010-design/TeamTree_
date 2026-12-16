@@ -22,11 +22,11 @@ export default async function Layout({
         <a href="#main" className="skip">
           본문으로 이동
         </a>
-        <header>
+        <header className="siteHeader">
           <div className="bar">
             <Link href="/" className="brand">
               <span>
-                <GitFork size={23} />
+                <GitFork size={20} aria-hidden="true" />
               </span>
               TeamTree
             </Link>
@@ -53,21 +53,15 @@ export default async function Layout({
                     GitHub 로그인
                   </button>
                 </form>
-              ) : (
-                <Link href="/me">
-                  <Github size={15} />
-                  로그인 안내
-                </Link>
-              )}
+              ) : null}
             </div>
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
         <footer>
-          <span>
-            <GitFork size={14} /> TeamTree
-          </span>
-          <span>팀로그 · 선린인터넷고등학교</span>
+          <span>선린인터넷고등학교 · 팀로그</span>
         </footer>
       </body>
     </html>

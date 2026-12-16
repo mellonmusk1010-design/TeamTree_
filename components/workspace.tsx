@@ -1,15 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { loader } from "@monaco-editor/react";
-import {
-  Code2,
-  Play,
-  ArrowUpRight,
-  Terminal,
-  GripVertical,
-} from "lucide-react";
+import { Play, GripVertical } from "lucide-react";
 import { Button } from "./ui/button";
 import { ResultPanel } from "./result";
+import styles from "./workspace.module.css";
 loader.config({ paths: { vs: "/monaco/vs" } });
 const languages = {
   PYTHON: {
@@ -37,11 +32,13 @@ function Draft({
   slug,
   owner,
   lang,
+  onSaveStatus,
   onEdit,
 }: {
   slug: string;
   owner: string;
   lang: Lang;
+  onSaveStatus: (status: string) => void;
   onEdit: (s: string) => void;
 }) {
   const language = languages[lang],
@@ -53,19 +50,13 @@ function Draft({
       return language.initial;
     }
   });
-  const [saved, setSaved] = useState("브라우저 초안");
   useEffect(() => {
     onEdit(value);
   }, [onEdit, value]);
   return (
-    <>
-      <div className="filename">
-        <Code2 size={14} />
-        {language.file}
-        <span>{saved}</span>
-      </div>
+    <div className={styles.surface}>
       <Editor
-        height="410px"
+        height="100%"
         path={key + "/" + language.file}
         defaultLanguage={language.id}
         defaultValue={value}
@@ -86,13 +77,13 @@ function Draft({
           onEdit(s);
           try {
             localStorage.setItem(key, s);
-            setSaved("이 기기에 저장됨");
+            onSaveStatus("이 기기에 저장됨");
           } catch {
-            setSaved("초안 저장 실패");
+            onSaveStatus("초안 저장 실패");
           }
         }}
       />
-    </>
+    </div>
   );
 }
 export function Workspace({
@@ -112,12 +103,13 @@ export function Workspace({
 }) {
   const [lang, setLang] = useState<Lang>("PYTHON"),
     [mobile, setMobile] = useState("statement"),
-    [width, setWidth] = useState(49);
+    [width, setWidth] = useState(44);
   const [posting, setPosting] = useState(false),
     [id, setId] = useState(""),
     [error, setError] = useState(""),
     [active, setActive] = useState(false);
-  const [panel, setPanel] = useState("result");
+  const [panel, setPanel] = useState(enabled ? "result" : "sample");
+  const [saved, setSaved] = useState("브라우저 초안");
   const code = useRef(""),
     lock = useRef(false),
     split = useRef<HTMLDivElement>(null);
@@ -154,10 +146,15 @@ export function Workspace({
       setPosting(false);
     }
   }
-  const disabled = !enabled || !signed || posting || active;
+  const unavailable = !enabled
+    ? "채점 서버 미구축 · 시연 모드"
+    : !signed
+      ? "로그인 후 실행할 수 있습니다."
+      : "";
+  const disabled = Boolean(unavailable) || posting || active;
   return (
     <>
-      <div className="mobileTabs">
+      <div className={styles.mobileTabs} role="group" aria-label="풀이 화면">
         {[
           ["statement", "문제 설명"],
           ["editor", "코드 편집기"],
@@ -165,6 +162,7 @@ export function Workspace({
           <button
             key={key}
             aria-pressed={mobile === key}
+            aria-controls={key + "-pane"}
             onClick={() => setMobile(key)}
           >
             {label}
@@ -172,16 +170,25 @@ export function Workspace({
         ))}
       </div>
       <div
-        className="split"
+        className={styles.split}
         data-mobile={mobile}
         ref={split}
         style={{ "--split": width + "%" } as React.CSSProperties}
       >
-        <section className="statement">{children}</section>
+        <section
+          className={styles.statement}
+          id="statement-pane"
+          aria-label="문제 본문"
+          tabIndex={0}
+        >
+          {children}
+        </section>
         <div
-          className="handle"
+          className={styles.handle}
           role="separator"
           aria-label="문제 영역 너비"
+          aria-controls="statement-pane"
+          aria-valuetext={Math.round(width) + "%"}
           aria-orientation="vertical"
           aria-valuenow={width}
           aria-valuemin={30}
@@ -216,69 +223,99 @@ export function Workspace({
         >
           <GripVertical size={14} />
         </div>
-        <section className="editorPane">
-          <div className="editHead">
-            <h2>
-              <Code2 />
-              코드 편집기
-            </h2>
+        <section
+          className={styles.editor}
+          id="editor-pane"
+          aria-label="코드 편집기"
+        >
+          <div className={styles.editorBar}>
+            <span className={styles.file}>{languages[lang].file}</span>
+            <span className={styles.saved}>{saved}</span>
             <select
               aria-label="작성 언어"
               value={lang}
-              onChange={(e) => setLang(e.target.value as Lang)}
+              onChange={(event) => {
+                setLang(event.target.value as Lang);
+                setSaved("브라우저 초안");
+              }}
             >
-              {Object.entries(languages).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l.label}
+              {Object.entries(languages).map(([key, language]) => (
+                <option key={key} value={key}>
+                  {language.label}
                 </option>
               ))}
             </select>
           </div>
-          <Draft key={lang} {...{ slug, owner, lang, onEdit }} />
-          <div className="actions">
+          <Draft
+            key={lang}
+            {...{ slug, owner, lang, onEdit }}
+            onSaveStatus={setSaved}
+          />
+          <div className={styles.actions}>
+            {unavailable && (
+              <span id="judge-state" className={styles.availability}>
+                {unavailable}
+              </span>
+            )}
             <Button
               variant="outline"
               disabled={disabled}
+              aria-describedby={unavailable ? "judge-state" : undefined}
               onClick={() => submit(true)}
             >
               <Play size={14} />
               예제 실행
             </Button>
-            <Button disabled={disabled} onClick={() => submit(false)}>
+            <Button
+              disabled={disabled}
+              aria-describedby={unavailable ? "judge-state" : undefined}
+              onClick={() => submit(false)}
+            >
               제출
-              <ArrowUpRight size={15} />
             </Button>
           </div>
-          <section className="output">
-            <div className="panelSwitch" aria-label="편집기 하단 패널">
+          <section className={`output ${styles.output}`} aria-label="실행 정보">
+            <div
+              className={styles.switcher}
+              role="group"
+              aria-label="편집기 하단 패널"
+            >
               <button
                 aria-pressed={panel === "result"}
+                aria-controls="result-panel"
                 onClick={() => setPanel("result")}
               >
-                <Terminal size={15} />
                 실행 결과
               </button>
               <button
                 aria-pressed={panel === "sample"}
+                aria-controls="sample-panel"
                 onClick={() => setPanel("sample")}
               >
                 예제 입출력
               </button>
             </div>
-            <div hidden={panel !== "sample"}>{sampleContent}</div>
-            <div aria-live="polite" hidden={panel !== "result"}>
+            <div
+              className={styles.panelBody}
+              id="sample-panel"
+              hidden={panel !== "sample"}
+            >
+              {sampleContent}
+            </div>
+            <div
+              className={styles.panelBody}
+              id="result-panel"
+              aria-live="polite"
+              hidden={panel !== "result"}
+            >
               {error && <p role="alert">{error}</p>}
               {id ? (
                 <ResultPanel key={id} id={id} onDone={setActive} />
               ) : (
                 <p>
-                  {!enabled
-                    ? "채점 서버 미구축 · 시연 모드"
-                    : !signed
-                      ? "로그인 후 실행할 수 있습니다."
-                      : posting
-                        ? "요청을 보내는 중…"
-                        : "실행 결과가 여기에 표시됩니다."}
+                  {posting
+                    ? "요청을 보내는 중…"
+                    : "아직 실행한 기록이 없습니다."}
                 </p>
               )}
             </div>

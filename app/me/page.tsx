@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { History } from "lucide-react";
 import { viewer, authReady, signIn } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { personalHistory } from "@/lib/submissions";
 import { verdictLabels } from "@/lib/contracts";
+export const metadata = { title: "내 기록" };
 export default async function Me({
   searchParams,
 }: {
@@ -27,19 +27,18 @@ export default async function Me({
     : [];
   return (
     <section className="container">
-      <div className="crumb">
-        <History size={15} />
-        풀이 활동
-      </div>
       <h1>내 기록</h1>
       {!user ? (
-        <div className="empty">
-          <History />
-          <h2>로그인하고 풀이 기록을 모아 보세요</h2>
+        <div className="historyPrompt">
+          <h2>
+            {authReady()
+              ? "GitHub 로그인이 필요합니다"
+              : "로그인이 설정되지 않은 환경입니다"}
+          </h2>
           <p>
             {authReady()
               ? "GitHub 계정으로 제출한 문제와 판정을 확인할 수 있습니다."
-              : "이 환경에서는 GitHub 로그인이 설정되지 않았습니다. 공개 문제를 읽고 이 기기에 코드를 저장할 수 있습니다."}
+              : "공개 문제를 풀고 이 브라우저에 코드 초안을 저장할 수 있습니다."}
           </p>
           {authReady() ? (
             <form
@@ -58,27 +57,13 @@ export default async function Me({
         </div>
       ) : (
         <>
-          <h2>해결한 문제 · {solved.length}</h2>
-          {solved.length ? (
-            <div className="tags">
-              {solved.map((r) => (
-                <Link href={"/problems/" + r.problem.slug} key={r.problem.slug}>
-                  {r.problem.title}
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p>아직 해결한 문제가 없습니다.</p>
-          )}
           <h2>최근 제출</h2>
           {list?.items.length ? (
             <div className="tablewrap">
-              <table>
+              <table className="historyTable">
                 <thead>
                   <tr>
                     <th>문제</th>
-                    <th>언어</th>
-                    <th>종류</th>
                     <th>판정</th>
                     <th>제출 시각</th>
                   </tr>
@@ -93,9 +78,11 @@ export default async function Me({
                         >
                           {s.problem.title}
                         </Link>
+                        <small>
+                          {s.language} ·{" "}
+                          {s.mode === "SAMPLE" ? "공개 예제" : "공식 제출"}
+                        </small>
                       </td>
-                      <td>{s.language}</td>
-                      <td>{s.mode === "SAMPLE" ? "공개 예제" : "공식 제출"}</td>
                       <td>
                         {s.verdict
                           ? verdictLabels[s.verdict]
@@ -122,6 +109,18 @@ export default async function Me({
           )}
           {list?.nextCursor && (
             <Link href={"/me?cursor=" + list.nextCursor}>이전 제출 보기</Link>
+          )}
+          <h2>해결한 문제 · {solved.length}</h2>
+          {solved.length ? (
+            <div className="tags">
+              {solved.map((r) => (
+                <Link href={"/problems/" + r.problem.slug} key={r.problem.slug}>
+                  {r.problem.title}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p>아직 해결한 문제가 없습니다.</p>
           )}
         </>
       )}
