@@ -79,6 +79,8 @@ test("실제 Monaco 입력, 언어별 저장과 새로고침 복원", async ({ p
   await page.getByRole("button", { name: "시연 제출" }).click();
   await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
   await page.getByText("제출 상세 보기").click();
+  await expect(page).toHaveURL(/\/submissions\/[0-9a-f-]+$/);
+  await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
   await page.reload();
   await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
   await page.goto("/submissions");
