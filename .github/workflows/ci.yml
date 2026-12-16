@@ -3,6 +3,30 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  vm-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: VMware 시연 구성과 게스트 제출 검증
+        run: |
+          set -eu
+          sh scripts/vm-demo.sh check
+          if sh scripts/vm-demo.sh up 0.0.0.0; then exit 1; fi
+          export JUDGE_MODE=judge0 JUDGE_ENABLED=true
+          sh scripts/vm-demo.sh up 127.0.0.1 || {
+            sh scripts/vm-demo.sh logs
+            exit 1
+          }
+          sh scripts/vm-demo.sh verify
+          base=http://127.0.0.1:3100
+          jar="$RUNNER_TEMP/vm-cookies"
+          curl -fsS -c "$jar" -H "Origin: $base" -H 'Content-Type: application/json' \
+            -d '{"problemSlug":"packet-labels","language":"PYTHON","sourceCode":"demo"}' \
+            "$base/api/submissions" | jq -e '.status=="DEMO"'
+          curl -fsS -b "$jar" "$base/api/submissions" | jq -e '.items[0].status=="DEMO" and .items[0].verdict==null'
+          test -s "$(sh scripts/vm-demo.sh backup)"
+          test -z "$(docker ps -q --filter label=com.docker.compose.project=teamtree-vm --filter label=com.docker.compose.service=worker)"
   linux-demo:
     runs-on: ubuntu-latest
     timeout-minutes: 15

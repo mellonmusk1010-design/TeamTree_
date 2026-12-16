@@ -1,0 +1,27 @@
+# 개인 VMware Ubuntu 전용. 반드시 scripts/vm-demo.sh로 시작한다.
+services:
+  web:
+    image: teamtree-vm-web:local
+    ports: !override
+      - "${TT_VM_IP:-127.0.0.1}:3100:3000"
+    environment: !override
+      DATABASE_URL: postgresql://teamtree:${POSTGRES_PASSWORD:?}@db:5432/teamtree
+      REDIS_URL: redis://redis:6379
+      AUTH_URL: "http://${TT_VM_IP:-127.0.0.1}:3100"
+      JUDGE_MODE: demo
+      JUDGE_ENABLED: "false"
+    mem_limit: 768m
+    pids_limit: 192
+  migrate:
+    image: teamtree-vm-web:local
+    mem_limit: 768m
+  db:
+    image: postgres:16-alpine
+    mem_limit: 512m
+  redis:
+    mem_limit: 192m
+  worker:
+    environment: !override
+      JUDGE_MODE: demo
+      JUDGE_ENABLED: "false"
+    restart: "no"
