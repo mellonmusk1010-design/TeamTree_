@@ -84,12 +84,27 @@ export function judgeConfig() {
     throw Error("채점 설정 오류");
   return { url, token, languages };
 }
+// 네트워크가 제거된 VM의 직렬 연결은 제출 전송에 시간이 걸린다.
+// 별도 설정이 없거나 조회 요청이면 기존 5초를 유지한다.
+export function transferTimeout(
+  body: BodyInit | null | undefined,
+  rate = process.env.JUDGE_UPLOAD_BYTES_PER_SECOND,
+) {
+  if (!rate || typeof body !== "string") return 5000;
+  const bytesPerSecond = Number(rate);
+  if (!Number.isSafeInteger(bytesPerSecond) || bytesPerSecond < 1024)
+    throw Error("채점 전송 속도 설정 오류");
+  return Math.min(
+    600000,
+    5000 + Math.ceil((Buffer.byteLength(body) * 1000) / bytesPerSecond),
+  );
+}
 async function request(path: string, init: RequestInit = {}) {
   const { url, token } = judgeConfig();
   const res = await fetch(new URL(path, url), {
     ...init,
     redirect: "error",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(transferTimeout(init.body)),
     headers: { "X-Auth-Token": token, "Content-Type": "application/json" },
   });
   if (!res.ok) throw Error("채점 호스트 통신 오류");

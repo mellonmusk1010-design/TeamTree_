@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { judgeEnabled } from "../lib/mode";
-import { probe, runCase } from "../worker/judge";
+import { probe, runCase, transferTimeout } from "../worker/judge";
 
 test("격리 승인 누락, 정책 불일치, 과대 응답은 모두 차단", async (t) => {
   const previous = { ...process.env };
@@ -137,4 +137,13 @@ test("세 언어의 비동기 채점 요청과 정책 변경 차단", async (t) 
   maintenance = true;
   await assert.rejects(runCase("fixture", "C", limits, sample), /설정 오류/);
   assert.deepEqual(submitted, [1, 2, 3]);
+});
+
+test("직렬 연결 전송 제한은 제출 본문에만 적용하고 최대 10분으로 제한", () => {
+  const large = "x".repeat(3 * 1024 * 1024);
+  assert.equal(transferTimeout(large, ""), 5000);
+  assert.equal(transferTimeout(undefined, "8192"), 5000);
+  assert.equal(transferTimeout(large, "8192"), 389000);
+  assert.equal(transferTimeout(large, "1024"), 600000);
+  assert.throws(() => transferTimeout(large, "0"));
 });
