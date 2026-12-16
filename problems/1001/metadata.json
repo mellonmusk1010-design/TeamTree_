@@ -1,0 +1,12 @@
+{
+  "number": 1001,
+  "slug": "relay-window",
+  "title": "중계 창구",
+  "difficulty": "입문",
+  "tags": [
+    "구현",
+    "산술"
+  ],
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256
+}

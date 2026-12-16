@@ -1,0 +1,12 @@
+.git
+.env*
+private-problems
+secrets
+*.pem
+*.key
+node_modules
+.next
+public/monaco
+test-results
+*.tsbuildinfo
+generated

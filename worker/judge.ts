@@ -1,0 +1,133 @@
+import type { Language, Verdict } from "../generated/prisma/client";
+import type { Case } from "../lib/contracts";
+export type Report = {
+  verdict: Verdict;
+  timeMs: number | null;
+  memoryKb: number | null;
+};
+type Reply = {
+  status?: { id: number };
+  stdout?: string | null;
+  time?: string | null;
+  memory?: number | null;
+};
+export const normalize = (s: string) =>
+  s.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+export function classify(
+  reply: Reply,
+  expected: string,
+  memoryLimitKb: number,
+): Report {
+  const id = reply.status?.id;
+  const time = reply.time == null ? NaN : Number(reply.time) * 1000;
+  const timeMs = Number.isFinite(time) && time >= 0 ? Math.round(time) : null;
+  const memoryKb =
+    typeof reply.memory === "number" &&
+    Number.isSafeInteger(reply.memory) &&
+    reply.memory >= 0
+      ? reply.memory
+      : null;
+  let verdict: Verdict = "SYSTEM_ERROR";
+  if (id === 6) verdict = "CE";
+  else if (id === 5) verdict = "TLE";
+  else if (id !== undefined && id >= 3 && id <= 12) {
+    if (memoryKb !== null && memoryKb > memoryLimitKb) verdict = "MLE";
+    else if (id === 3) {
+      try {
+        const stdout = new TextDecoder("utf-8", { fatal: true }).decode(
+          Buffer.from(reply.stdout ?? "", "base64"),
+        );
+        verdict = normalize(stdout) === normalize(expected) ? "AC" : "WA";
+      } catch {
+        verdict = "WA";
+      }
+    } else verdict = id === 4 ? "WA" : "RE";
+  }
+  return { verdict, timeMs, memoryKb };
+}
+export function judgeConfig() {
+  if (process.env.JUDGE_ENABLED !== "true") throw Error("채점 비활성");
+  const url = new URL(process.env.JUDGE_URL ?? "");
+  const token = process.env.JUDGE_TOKEN;
+  const languages = {
+    C: Number(process.env.JUDGE_LANGUAGE_C),
+    PYTHON: Number(process.env.JUDGE_LANGUAGE_PYTHON),
+    JAVA: Number(process.env.JUDGE_LANGUAGE_JAVA),
+  };
+  if (
+    url.protocol !== "https:" ||
+    !token ||
+    Object.values(languages).some((n) => !Number.isSafeInteger(n) || n <= 0)
+  )
+    throw Error("채점 설정 오류");
+  return { url, token, languages };
+}
+async function request(path: string, init: RequestInit = {}) {
+  const { url, token } = judgeConfig();
+  const res = await fetch(new URL(path, url), {
+    ...init,
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+    headers: { "X-Auth-Token": token, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw Error("채점 호스트 통신 오류");
+  return res.json();
+}
+export async function probe() {
+  return request("/version");
+}
+export async function runCase(
+  source: string,
+  language: Language,
+  limits: { timeLimitMs: number; memoryLimitMb: number },
+  test: Case,
+) {
+  const seconds = limits.timeLimitMs / 1000,
+    memory = limits.memoryLimitMb * 1024;
+  const { token } = await request(
+    "/submissions?base64_encoded=true&wait=false",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        language_id: judgeConfig().languages[language],
+        source_code: Buffer.from(source).toString("base64"),
+        stdin: Buffer.from(test.input).toString("base64"),
+        cpu_time_limit: seconds,
+        wall_time_limit: seconds * 3 + 1,
+        memory_limit: memory,
+        max_file_size: 256,
+        max_processes_and_or_threads: 64,
+        enable_network: false,
+      }),
+    },
+  );
+  if (typeof token !== "string" || !/^[a-zA-Z0-9-]{1,100}$/.test(token))
+    throw Error("작업 식별자 오류");
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 500));
+    const reply: Reply = await request(
+      "/submissions/" +
+        token +
+        "?base64_encoded=true&fields=status,stdout,time,memory",
+    );
+    if (reply.status?.id !== 1 && reply.status?.id !== 2)
+      return classify(reply, test.expectedOutput, memory);
+  }
+  throw Error("채점 호스트 응답 지연");
+}
+export async function aggregate(
+  cases: Case[],
+  execute: (c: Case) => Promise<Report>,
+): Promise<Report> {
+  if (!cases.length) throw Error("케이스 누락");
+  let timeMs: number | null = null,
+    memoryKb: number | null = null;
+  for (const c of cases) {
+    const r = await execute(c);
+    if (r.timeMs !== null) timeMs = Math.max(timeMs ?? 0, r.timeMs);
+    if (r.memoryKb !== null) memoryKb = Math.max(memoryKb ?? 0, r.memoryKb);
+    if (r.verdict !== "AC") return { ...r, timeMs, memoryKb };
+  }
+  return { verdict: "AC", timeMs, memoryKb };
+}

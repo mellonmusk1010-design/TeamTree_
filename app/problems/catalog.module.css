@@ -1,0 +1,254 @@
+.catalog {
+  max-width: 1240px;
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.heading h1 {
+  font-size: clamp(28px, 3vw, 36px);
+}
+.demo,
+.count,
+.pager,
+.reset,
+.table .number,
+.statusColumn {
+  color: var(--muted);
+}
+.demo {
+  font-size: 12px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 28px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  flex: 0 1 370px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 11px;
+  gap: 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+}
+.search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+.search input:focus {
+  outline: none;
+}
+.toolbar select {
+  min-width: 0;
+  max-width: 170px;
+}
+.toolbar select,
+.toolbar button {
+  min-height: 40px;
+}
+.reset {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px;
+}
+.catalog .count {
+  margin: 0 0 9px;
+  font-size: 13px;
+}
+.count strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.table {
+  table-layout: fixed;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding-inline: 14px;
+}
+.table th {
+  font-weight: 550;
+}
+.table td {
+  padding-block: 15px;
+}
+.table .number {
+  width: 80px;
+  font-variant-numeric: tabular-nums;
+}
+.table td.number {
+  font-family: Consolas, monospace;
+}
+.problem {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.problemTitle {
+  display: inline-block;
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.problemTitle:hover {
+  color: var(--accent);
+}
+.levelColumn {
+  width: 108px;
+}
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.steps {
+  display: inline-flex;
+  align-items: end;
+  gap: 2px;
+}
+.steps i {
+  width: 3px;
+  height: 4px;
+  background: var(--accent);
+}
+.steps i:nth-child(2) {
+  height: 7px;
+  background: var(--line);
+}
+.steps i:nth-child(3) {
+  height: 10px;
+  background: var(--line);
+}
+.steps[data-level="기초"] i:nth-child(2),
+.steps[data-level="도전"] i {
+  background: var(--accent);
+}
+.tagColumn {
+  width: 27%;
+}
+.statusColumn {
+  width: 94px;
+  font-size: 13px;
+}
+.tags,
+.compactMeta {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tags {
+  display: flex;
+}
+.tags a:hover,
+.compactMeta a:hover {
+  color: var(--accent);
+}
+.compactMeta {
+  display: none;
+}
+.empty {
+  padding: 32px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.empty h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.empty a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  font:
+    13px/1.5 Consolas,
+    monospace;
+}
+.pager a,
+.pager button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 760px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    margin: 16px 0 22px;
+    gap: 6px;
+  }
+  .search {
+    grid-column: 1 / -1;
+  }
+  .search kbd {
+    display: none;
+  }
+  .toolbar select {
+    width: 100%;
+    max-width: none;
+    padding-inline: 6px;
+  }
+  .reset {
+    grid-column: 1 / -1;
+    justify-self: end;
+    padding: 2px 0;
+  }
+  .table th,
+  .table td {
+    padding-inline: 6px;
+  }
+  .table td {
+    vertical-align: top;
+    padding-block: 12px;
+  }
+  .table .number {
+    width: 52px;
+  }
+  .levelColumn {
+    width: 56px;
+  }
+  .level {
+    gap: 4px;
+  }
+  .tagColumn,
+  .statusColumn {
+    display: none;
+  }
+  .compactMeta {
+    display: flex;
+    margin-top: 4px;
+    gap: 2px 8px;
+  }
+  .problemTitle {
+    font-size: 15px;
+  }
+}
