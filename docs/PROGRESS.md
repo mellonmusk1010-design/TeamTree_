@@ -19,6 +19,9 @@
 - Windows에서 lint, typecheck, 단위 검사 9개, 문제 5개 검증, Prisma 스키마 검사, 비활성 worker 종료를 확인했다. WSL에서 Compose 구성과 셸 문법을 확인했다. VM 구성은 JUDGE_MODE=demo, JUDGE_ENABLED=false로 고정한다.
 - 별도 채점 서버 연결은 보류했다. worker는 격리 승인 누락이나 응답 정책 불일치 시 전송을 막는다. Judge0의 일반 문자열 버전 응답과 설정 검사는 모의 API로만 확인했다.
 
+- 개인 VMware Ubuntu에 Docker 29.1.3과 Compose 2.40.3을 설치한 뒤 시연 서비스를 기동했다. Windows Chrome에서 NAT 사설 주소의 3100번 포트에 접속해 공개 문제 5개와 ‘중계 창구’ 편집기를 확인했다. 시연 제출 후 새로고침해도 제출 기록이 남았다. 상태 API는 `ok=true`, `database=ok`, `judge=demo`를 반환했다. 실제 코드 실행과 인터넷 공개는 보류했다.
+- [백업 출력 수정 후 Ubuntu 검증](https://github.com/mellonmusk1010-design/TeamTree_/actions/runs/49838587670)에서 `b06e077`의 세 작업이 모두 통과했다. lint, typecheck, 단위 검사, 문제 검증, 빌드, Chromium 화면 검사, 통합 검사, VM 구성의 백업 생성과 일반 Linux 구성의 별도 DB 복원을 확인했다. 개인 VM의 데이터베이스에는 복원 작업을 수행하지 않았다.
+
 ## 2026-12-17 공식 저장소 전환 및 시연 검증
 
 [TeamTree_ main](https://github.com/mellonmusk1010-design/TeamTree_)이 유일한 원격이다. 이전 저장소와 새 저장소의 초기 커밋은 각각 `ccbce98`, `05911cf`였고 README 한 개씩만 있었다. 이전 브랜치의 커밋 4개와 미커밋 파일 14개를 로컬 `codex/platform-foundation`의 `63989a1`까지 보존했다. 공개용 사본은 학교 이메일을 GitHub 비공개 주소로 바꾸고 각 커밋의 파일 트리를 대조했다. 두 루트를 포함한 `77d83b7`과 원본 작업의 파일 차이는 없다. 새 원격에만 일반 푸시했다.
