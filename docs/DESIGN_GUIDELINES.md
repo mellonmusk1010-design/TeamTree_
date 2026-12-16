@@ -1,3 +1,9 @@
+## 2026-12-17 적용 화면
+
+[웹닷의 목록](https://webdot.co.kr/guide/웹디자인-참고-사이트-10선)을 따라 [Awwwards](https://www.awwwards.com/), [Dribbble](https://dribbble.com/), [CSS Design Awards](https://www.cssdesignawards.com/), [웹쟁이](https://webjangi.com/artwork)의 탐색과 검색 구조를 살폈다. Designus와 UI BOWL은 페이지 접근만 확인했고 Behance·Pinterest·DBCUT은 접근 제한, GDWEB은 본문 미수신으로 평가에서 제외했다.
+
+첫 화면에는 최근 문제와 검색을, 풀이 화면에는 드래그와 방향키로 조절할 수 있는 본문·편집기를 배치한다. 강조색은 #0064FF, 본문은 #202632다. 작은 화면은 문제·편집기 탭으로 전환하고 제출 기록은 문제와 결과를 첫 줄에 둔다. DEMO와 실제 채점 상태를 문구로 구별한다.
+
 # TeamTree 화면 구성
 
 학생은 문제 표에서 시작한다. 목록에서 제목과 난이도를 확인하고 문제를 연 뒤, 본문과 예제를 읽으며 코드를 작성한다. 상단에는 문제 목록과 내 기록을 두고, 좁은 화면에서는 본문과 편집기를 전환한다.
@@ -402,4 +408,3 @@ AI가 만든 것 같은 전형적인 디자인 패턴보다
 **“왜 이렇게 배치했는가?”**
 
 라는 질문에 답할 수 있는 이유가 있어야 한다.
-

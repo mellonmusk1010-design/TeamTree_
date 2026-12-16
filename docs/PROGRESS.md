@@ -11,6 +11,23 @@
 원격 main의 ccbce98에는 README.md만 있었다. 기존 이력에서 작업 브랜치를 분기했다.
 격리 호스트와 학교 배포 정보는 제공되지 않았다. 기본 모드는 실행 차단이다.
 
+## 2026-12-17 공식 저장소 전환 및 시연 검증
+
+[TeamTree_ main](https://github.com/mellonmusk1010-design/TeamTree_)이 유일한 원격이다. 이전 저장소와 새 저장소의 초기 커밋은 각각 `ccbce98`, `05911cf`였고 README 한 개씩만 있었다. 이전 브랜치의 커밋 4개와 미커밋 파일 14개를 로컬 `codex/platform-foundation`의 `63989a1`까지 보존했다. 공개용 사본은 학교 이메일을 GitHub 비공개 주소로 바꾸고 각 커밋의 파일 트리를 대조했다. 두 루트를 포함한 `77d83b7`과 원본 작업의 파일 차이는 없다. 새 원격에만 일반 푸시했다.
+
+- `b9d397e`에서 저장소 주소를 전환했다. `b668ce2`에서 문제 2개, 게스트 기록과 시연 제출, 상태 API, Linux 배포와 검증 작업을 추가했다.
+- 로컬 파일 시연에서는 문제를 파일에서 읽고 시연 기록은 SQLite에 보관한다. DB를 설정하면 공개 상태는 PostgreSQL에서만 확인한다. DEMO는 실제 판정이 없으며 큐에 들어가지 않는다.
+- Windows Node 24.19.0에서 `npm run lint`, `npm run typecheck`, `npm run build`, `npx prisma validate` 통과. OneDrive 빌드 캐시 권한 오류와 Next 페이지 인자 오류를 해결하고 재검증했다.
+- `npm test` 8개와 `npm run problems:validate` 공개 문제 5개 통과. 기본 `npm run worker`는 실행 비활성 안내 후 정상 종료했다.
+- `npm run test:e2e` Chrome 6개 통과. 처음에는 로컬 요청 출처 정규화로 제출 2건이 거절되었다. 실제 호스트와 포트 검사를 보완했다. Monaco 입력·언어별 복원, 예제와 시연 제출, 상세 새로고침, 다른 세션 접근 거절, 허위 판정과 분당 제한을 확인했다. 1280×800과 375×812 화면을 직접 확인하고 모바일 기록을 두 줄로 정리했다.
+- 임시 PostgreSQL 18.7과 WSL Redis 7.4.7에서 `npm run test:integration` 2개 통과. migration과 문제 가져오기를 두 번 실행했다. 첫 검사 후 Redis 종료 시 임시 도우미가 재연결을 시도해 정리했고 재실행에서는 정상 종료까지 확인했다. 서명된 테스트 세션과 모의 Judge를 사용했다.
+- 로컬 `/api/health`는 ok=true, database=unconfigured, judge=demo였다. 공개 문제 5개와 상세 HTTP 200을 확인했다. WSL Compose v2.39.4에서 두 구성과 셸 문법을 검사했다. 로컬 Docker 데몬이 없어 `compose ps`는 연결 실패했다.
+- [첫 Linux 검증](https://github.com/mellonmusk1010-design/TeamTree_/actions/runs/49831858995)에서 마이그레이션은 성공했지만 웹 기동 중 연결이 끊겼고 상세 화면 전환 도중 새로고침 검사가 실패했다. `6525ccb`에서 상태 확인 재시도와 상세 URL·결과 확인 후 새로고침을 추가했다.
+- [수정 후 Ubuntu 검증](https://github.com/mellonmusk1010-design/TeamTree_/actions/runs/49832633813)에서 verify와 linux-demo가 모두 성공했다. Chrome 계열 브라우저 6개, 통합 2개, Compose 빌드와 기동, migrate 종료 0, 상태 응답 database=ok 및 judge=demo, 시연 제출을 확인했다. 기동 직후 첫 연결 종료를 스크립트가 재시도해 복구했다. pg_dump 백업을 별도 DB에 pg_restore한 뒤 공개 문제 5개를 확인했다.
+- 배포 가이드의 Bash 명령 블록 7개와 셸 스크립트 구문 검사를 통과했다. SQLite 무결성 검사는 ok였고 시연 테이블에 소스와 판정 열이 없음을 확인했다.
+- Git 제외 규칙과 변경 파일 목록 및 공개 이력의 비밀값 패턴을 검사했다. 실제 환경 파일, 비공개 케이스, 정답 풀이, 시연 DB는 추적하지 않는다. CI에는 테스트 전용 값만 있다.
+- 학교 서버 배포, 실제 도메인·인증서, GitHub OAuth, 전용 채점 VM의 격리·언어별 실행은 미검증이다. [배포 순서](../deploy/DEPLOYMENT.md)를 참고한다.
+
 ## 2026-11-20 검증 결과
 
 작업 브랜치는 `codex/platform-foundation`이다. 공개 파일만으로 시연할 수 있는 웹과 DB·큐 기반 제출 경로를 구현했다.
@@ -33,7 +50,7 @@
 - `prisma/`, `lib/`, `worker/`, `scripts/`에 데이터 계약, 접근 제어, 가져오기, 실행 게이트, 큐 복구와 Judge0 어댑터가 있다.
 - `problems/`에는 창작 문제의 본문과 공개 예제만 있다. 테스트는 `tests/`, CI 정의는 `.github/workflows/ci.yml`에 있다.
 
-## 남은 운영 검증
+## 2026-11-20 당시 남은 운영 검증
 
 1. 실제 GitHub OAuth App으로 로그인·콜백·로그아웃을 확인한다. 현재 통합 검증은 서명된 테스트 세션을 사용했다.
 2. 전용 VM에서 격리·네트워크 차단·자원 제한과 C/Python/Java의 실제 판정을 검증한다. 호스트의 메모리 초과 보고 방식과 언어별 제한은 실측 전이다.

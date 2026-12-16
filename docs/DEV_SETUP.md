@@ -9,14 +9,14 @@ npm ci
 npm run dev -- -H 127.0.0.1
 ```
 
-브라우저에서 http://localhost:3000 을 연다. 환경 파일이 없어도 공개 문제 3개와 편집기가 동작한다. Monaco 파일은 설치 시 프로젝트 내부에 복사되며 브라우저가 외부 CDN에서 편집기를 내려받지 않는다. DATABASE_URL을 설정하면 PostgreSQL이 문제의 유일한 원본이 된다. 연결 실패는 화면 오류로 표시한다.
+브라우저에서 http://localhost:3000 을 연다. 환경 파일이 없어도 공개 문제 5개와 게스트 시연 제출, 편집기가 동작한다. Monaco 파일은 설치 시 프로젝트 내부에 복사되며 브라우저가 외부 CDN에서 편집기를 내려받지 않는다. DATABASE_URL을 설정하면 PostgreSQL이 문제의 유일한 원본이 된다. 연결 실패는 화면 오류로 표시한다.
 
 ## DB를 사용하는 개발 환경
 
 Docker Desktop의 WSL Integration 또는 Linux Docker Compose가 필요하다. 저장소 루트에서 다음을 실행한다.
 
 ```sh
-cp .env.example .env
+cp -n .env.example .env
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -25,10 +25,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```sh
 docker compose up --build -d
 docker compose ps -a
-docker compose logs migrate web worker
+docker compose logs migrate web
+sh scripts/health-check.sh
 ```
 
-migrate가 DB 스키마와 신규 공개 문제를 준비한다. 채점 비활성 worker는 정상 종료한다. 웹 포트는 루프백에만 바인딩한다. DB·Redis 볼륨은 `docker compose down`으로 종료한 후에도 유지된다. 문제 파일 변경 후 이미지를 다시 빌드하고 migrate를 다시 실행한다. 운영 비공개 데이터는 importer에만 별도 읽기 전용 마운트한다.
+migrate가 DB 스키마와 신규 공개 문제를 준비한다. 기본 시연에서는 worker를 시작하지 않는다. 웹 포트는 루프백에만 바인딩한다. DB·Redis 볼륨은 `docker compose down`으로 종료한 후에도 유지된다. 문제 파일 변경 후 이미지를 다시 빌드하고 migrate를 다시 실행한다. 운영 비공개 데이터는 importer에만 별도 읽기 전용 마운트한다.
 
 ## 검증
 
@@ -48,4 +49,4 @@ DB 통합 테스트는 **폐기 가능한 전용 PostgreSQL DB와 Redis 인스�
 
 ## 학교 Linux 서버 인계
 
-HTTPS 프록시에서 공개 호스트를 고정하고 전달 헤더를 덮어쓴다. AUTH_URL과 OAuth 콜백을 해당 HTTPS 주소에 맞춘다. 내부 DB·Redis를 외부에 게시하지 않는다. 배포 전 볼륨 백업과 별도 DB로의 복원을 확인한다. 전용 Judge VM과 방화벽 검증은 SECURITY.md 절차를 따른다. 개발 Compose를 그대로 인터넷에 공개하지 않는다.
+[공식 저장소와 배포 절차](../deploy/DEPLOYMENT.md)를 따른다. HTTPS 프록시에서 공개 호스트를 고정하고 전달 헤더를 덮어쓴다. AUTH_URL과 OAuth 콜백을 해당 HTTPS 주소에 맞춘다. 내부 DB·Redis를 외부에 게시하지 않는다. 배포 전 볼륨 백업과 별도 DB로의 복원을 확인한다. 전용 Judge VM과 방화벽 검증은 SECURITY.md 절차를 따른다. 개발 Compose를 그대로 인터넷에 공개하지 않는다.
