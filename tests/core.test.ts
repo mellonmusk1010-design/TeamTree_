@@ -27,6 +27,12 @@ test("파일 쌍과 숫자 제한 검사", async () => {
     await assert.rejects(readPairs(d));
     await writeFile(join(d, "01.out"), "");
     await assert.rejects(readPairs(d));
+    await writeFile(join(d, "01.out"), "ok");
+    await writeFile(join(d, "01.in"), "x".repeat(256 * 1024 + 1));
+    await assert.rejects(readPairs(d));
+    assert.equal((await readPairs(d, "private")).length, 1);
+    await writeFile(join(d, "01.in"), "x".repeat(3 * 1024 * 1024 + 1));
+    await assert.rejects(readPairs(d, "private"));
   } finally {
     await rm(d, { recursive: true });
   }
@@ -91,6 +97,18 @@ test("Judge0 모의 응답 분류 및 정규화", () => {
   ] as const)
     assert.equal(classify({ status: { id } }, "", 256).verdict, verdict);
   assert.equal(normalize(" a\t\r\n"), " a\t");
+});
+test("손상된 Base64 응답은 정답으로 기록하지 않는다", () => {
+  const reply = { status: { id: 3 }, stdout: "T0s=!" };
+  assert.equal(classify(reply, "OK", 1024).verdict, "SYSTEM_ERROR");
+  assert.equal(
+    classify({ ...reply, stdout: "T0s=\n" }, "OK", 1024).verdict,
+    "AC",
+  );
+  assert.equal(
+    classify({ ...reply, stdout: "/w==" }, "OK", 1024).verdict,
+    "WA",
+  );
 });
 test("첫 실패에서 중단하고 빈 케이스의 AC를 거부", async () => {
   const cases = [1, 2, 3].map((order) => ({

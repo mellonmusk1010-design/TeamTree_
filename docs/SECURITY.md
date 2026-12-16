@@ -4,6 +4,8 @@
 
 ## 운영 전 점검
 
+[실습 VM 호환성과 Judge0 비실행 점검](../deploy/JUDGE0-OFFLINE.md)을 먼저 확인한다. 비실행 설정 검사 결과는 격리 승인으로 사용하지 않는다.
+
 - 전용 VM과 실행 환경에서 학교 내부망·클라우드 메타데이터·DB·Redis로의 접근과 외부 송신을 차단한다. worker에서 Judge 관리 API로 가는 TLS와 토큰 인증만 제한적으로 허용한다. 실제 호스트에서 방화벽 정책을 검증한다.
 - VM 이미지와 Judge0 패치 출처·버전을 고정하고 공식 보안 공지를 다시 확인한다. 관리자 접근을 제한하고 호스트 PID/network, Docker 소켓, 권한 상승, 임의 호스트 마운트를 금지한다. 요구 격리와 호환되는 런타임인지 확인한다. 기본 이미지가 이를 충족하지 못하면 실행 게이트를 닫는다.
 - CPU, wall time, 메모리, 프로세스, 파일 및 전체 출력, 디스크 quota를 호스트에서도 제한한다. 어댑터는 케이스별 제한·네트워크 차단·제한된 동시성을 요청한다. 배포 전 언어별 컴파일·JVM 시작 비용, 메모리 고갈 시 보고 신호, 장시간·대량 출력·worker 중단 및 복구를 실측한다.
@@ -15,10 +17,10 @@
 
 격리 검증 후 운영자가 worker에 JUDGE_URL(HTTPS), JUDGE_TOKEN, 실제 호스트에서 확인한 C/PYTHON/JAVA 언어 ID를 지정하고 웹과 worker에 JUDGE_MODE=judge0, JUDGE_ENABLED=true와 JUDGE_ISOLATION_VERIFIED=true를 함께 적용한다. 마지막 값은 책임자의 외부 격리 검증 완료 기록이다. 환경 변수 자체로 VM 격리가 증명되지는 않는다. Compose의 judge 프로필이 별도로 필요하다. worker는 시작 전 /version과 /languages에서 호스트 응답 및 설정 ID와 언어 이름의 일치를 검사한다. worker 프로세스가 준비 신호를 보내기 전에는 요청이 거부된다. Compose에는 Judge 런타임이 포함되지 않는다.
 
-[v1.13.1의 버전 응답](https://github.com/judge0/judge0/blob/v1.13.1/app/controllers/info_controller.rb)은 일반 문자열이다. 현재 어댑터는 해당 버전만 허용하며 다른 버전은 검토 후 변경한다. [설정 조회](https://github.com/judge0/judge0/blob/v1.13.1/app/helpers/config.rb)에서 네트워크·네트워크 허용 옵션·콜백·추가 파일·명령행 인자·컴파일 옵션·동기 대기·배치 제출 및 유지보수 모드가 모두 꺼져 있어야 한다. worker가 시작할 때와 새 작업을 받을 때 이를 확인한다. 응답 하나의 상한은 512KiB다. 현재 검증은 모의 API로 한정한다. 실제 VM의 보안, 관리자 토큰과 네트워크 정책은 별도 검증이 필요하다.
+[v1.13.1의 버전 응답](https://github.com/judge0/judge0/blob/v1.13.1/app/controllers/info_controller.rb)은 일반 문자열이다. 현재 어댑터는 해당 버전만 허용하며 다른 버전은 검토 후 변경한다. [설정 조회](https://github.com/judge0/judge0/blob/v1.13.1/app/helpers/config.rb)에서 네트워크·네트워크 허용 옵션·콜백·추가 파일·명령행 인자·컴파일 옵션·동기 대기·배치 제출 및 유지보수 모드가 모두 꺼져 있어야 한다. worker가 시작할 때, 새 작업을 받을 때, 각 케이스를 전송하기 직전에 이를 확인한다. 응답 하나의 상한은 512KiB다. 현재 검증은 모의 API로 한정한다. 실제 VM의 보안, 관리자 토큰과 네트워크 정책은 별도 검증이 필요하다.
 
 ## 판정 기준
 
-CRLF를 LF로 바꾸고 끝의 LF들을 제거한다. 앞뒤 공백, 탭, 내부 줄바꿈은 보존한다. UTF-8로 해석할 수 없는 출력은 WA다. 시간·메모리는 수행한 케이스 중 최댓값이며 미측정은 빈 값이다. Judge0 시간 초과는 TLE, 컴파일 오류는 CE, 실행 중 보고 메모리가 제한을 넘으면 MLE, 명확한 메모리 지표가 없는 비정상 종료는 RE다. 격리 VM이 OOM 신호를 어떻게 보고하는지는 검증 대기 중이다. 통신·토큰·케이스 누락·문제 revision 불일치는 SYSTEM_ERROR로 기록한다.
+CRLF를 LF로 바꾸고 끝의 LF들을 제거한다. 앞뒤 공백, 탭, 내부 줄바꿈은 보존한다. 잘못된 Base64는 SYSTEM_ERROR로 처리하고 UTF-8로 해석할 수 없는 출력은 WA로 처리한다. 판정 저장 시점에 문제가 비공개이거나 버전이 달라졌다면 결과를 SYSTEM_ERROR로 처리한다. 시간·메모리는 수행한 케이스 중 최댓값이며 미측정은 빈 값이다. Judge0 시간 초과는 TLE, 컴파일 오류는 CE, 실행 중 보고 메모리가 제한을 넘으면 MLE, 명확한 메모리 지표가 없는 비정상 종료는 RE다. 격리 VM이 OOM 신호를 어떻게 보고하는지는 검증 대기 중이다. 통신·토큰·케이스 누락·문제 revision 불일치는 SYSTEM_ERROR로 기록한다.
 
 [Judge0 보안 공지](https://github.com/judge0/judge0/security/advisories) · [Judge0 API](https://ce.judge0.com/)

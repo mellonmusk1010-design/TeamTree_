@@ -22,11 +22,14 @@ test("비공개 케이스 보존 및 반복 import의 멱등성", async () => {
   const pub = join(root, "problems", String(number)),
     priv = join(root, "private-problems", String(number), "tests");
   const { samples, statementMd, ...meta } = (await publicFiles())[0];
-  const run = () =>
+  const run = (privateRoot?: string) =>
     promisify(execFile)(
       process.execPath,
       [resolve("node_modules/tsx/dist/cli.mjs"), resolve("scripts/import.ts")],
-      { cwd: root },
+      {
+        cwd: root,
+        env: { ...process.env, TEAMTREE_PRIVATE_ROOT: privateRoot },
+      },
     );
   const read = () =>
     db.problem.findUniqueOrThrow({
@@ -52,6 +55,15 @@ test("비공개 케이스 보존 및 반복 import의 멱등성", async () => {
     await run();
     expect(await read()).toEqual(first);
     await rename(join(root, "private-problems"), join(root, "unmounted"));
+    await expect(run(join(root, "private-problems"))).rejects.toThrow();
+    await run(join(root, "unmounted"));
+    expect(await read()).toEqual(first);
+    await writeFile(
+      join(root, "unmounted", String(number), "tests", "01.in"),
+      samples[0].input,
+    );
+    await expect(run(join(root, "unmounted"))).rejects.toThrow();
+    expect(await read()).toEqual(first);
     await run();
     expect(await read()).toEqual(first);
     await writeFile(join(pub, "problem.md"), statementMd + "\n\n본문 수정");

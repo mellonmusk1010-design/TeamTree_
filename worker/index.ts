@@ -13,6 +13,7 @@ async function processId(id: string) {
     data: { attempt, status: "RUNNING" },
   });
   if (!claim.count) return;
+  let revision: string | undefined;
   let result: Report = {
     verdict: "SYSTEM_ERROR",
     timeMs: null,
@@ -27,6 +28,7 @@ async function processId(id: string) {
     });
     if (row.revision !== row.problem.revision || !row.problem.isPublished)
       throw Error("문제 변경");
+    revision = row.revision;
     result = await aggregate(
       row.problem.cases.filter((c) => c.isSample === (row.mode === "SAMPLE")),
       (c) => runCase(row.sourceCode, row.language, row.problem, c),
@@ -34,8 +36,16 @@ async function processId(id: string) {
   } catch {
     /* 원본 오류에는 내부 주소나 테스트 데이터가 들어갈 수 있다. */
   }
-  await db.submission.updateMany({
-    where: { id, attempt, status: "RUNNING" },
+  // 채점 도중 게시 상태나 revision이 바뀌면 이전 케이스의 결과를 확정하지 않는다.
+  const recorded = await db.submission.updateMany({
+    where: {
+      id,
+      attempt,
+      status: "RUNNING",
+      ...(revision !== undefined
+        ? { problem: { isPublished: true, revision } }
+        : {}),
+    },
     data: {
       ...result,
       status: "FINISHED",
@@ -46,6 +56,18 @@ async function processId(id: string) {
           : null,
     },
   });
+  if (!recorded.count)
+    await db.submission.updateMany({
+      where: { id, attempt, status: "RUNNING" },
+      data: {
+        status: "FINISHED",
+        verdict: "SYSTEM_ERROR",
+        timeMs: null,
+        memoryKb: null,
+        finishedAt: new Date(),
+        errorSummary: "문제 공개 상태 또는 버전이 변경되었습니다.",
+      },
+    });
 }
 async function start() {
   if (!judgeEnabled()) {

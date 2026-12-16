@@ -21,23 +21,38 @@ export function classify(
 ): Report {
   const id = reply.status?.id;
   const time = reply.time == null ? NaN : Number(reply.time) * 1000;
-  const timeMs = Number.isFinite(time) && time >= 0 ? Math.round(time) : null;
+  const timeMs =
+    Number.isFinite(time) && time >= 0 && time <= 2147483647
+      ? Math.round(time)
+      : null;
   const memoryKb =
     typeof reply.memory === "number" &&
     Number.isSafeInteger(reply.memory) &&
-    reply.memory >= 0
+    reply.memory >= 0 &&
+    reply.memory <= 2147483647
       ? reply.memory
       : null;
   let verdict: Verdict = "SYSTEM_ERROR";
   if (id === 6) verdict = "CE";
   else if (id === 5) verdict = "TLE";
-  else if (id !== undefined && id >= 3 && id <= 12) {
+  else if (
+    typeof id === "number" &&
+    Number.isInteger(id) &&
+    id >= 3 &&
+    id <= 12
+  ) {
     if (memoryKb !== null && memoryKb > memoryLimitKb) verdict = "MLE";
     else if (id === 3) {
       try {
-        const stdout = new TextDecoder("utf-8", { fatal: true }).decode(
-          Buffer.from(reply.stdout ?? "", "base64"),
-        );
+        // Judge0의 줄바꿈이 포함된 Base64는 허용하되 손상된 바이트를 무시하지 않는다.
+        const raw = reply.stdout ?? "";
+        if (typeof raw !== "string")
+          return { verdict: "SYSTEM_ERROR", timeMs, memoryKb };
+        const encoded = raw.replace(/[\r\n]/g, "");
+        const data = Buffer.from(encoded, "base64");
+        if (data.toString("base64") !== encoded)
+          return { verdict: "SYSTEM_ERROR", timeMs, memoryKb };
+        const stdout = new TextDecoder("utf-8", { fatal: true }).decode(data);
         verdict = normalize(stdout) === normalize(expected) ? "AC" : "WA";
       } catch {
         verdict = "WA";
@@ -130,6 +145,8 @@ export async function runCase(
   limits: { timeLimitMs: number; memoryLimitMb: number },
   test: Case,
 ) {
+  // 각 케이스를 보내기 직전에 정책 변경을 다시 확인한다.
+  await probe();
   const seconds = limits.timeLimitMs / 1000,
     memory = limits.memoryLimitMb * 1024;
   const { token } = await request(

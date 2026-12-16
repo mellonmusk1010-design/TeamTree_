@@ -30,6 +30,7 @@ PostgreSQL과 Redis를 포함한 개발 환경은 `.env.example`에서 설정을
 - [설치·실행·테스트](docs/DEV_SETUP.md)
 - [서비스 구조와 API](docs/ARCHITECTURE.md)
 - [실행 격리와 판정 기준](docs/SECURITY.md)
+- [Judge0 비실행 점검과 VM 호환성](deploy/JUDGE0-OFFLINE.md)
 - [문제 파일 및 import](docs/PROBLEM_FORMAT.md)
 - [화면 설계](docs/DESIGN_GUIDELINES.md)와 [기술 결정](docs/DECISIONS.md)
 - [시연 시나리오](docs/DEMO.md)와 [검증 결과·남은 작업](docs/PROGRESS.md)

@@ -11,6 +11,7 @@ if (
   redis.pathname !== "/15"
 )
   throw Error("로컬 전용 테스트 DB와 Redis 15번을 지정하세요.");
+delete process.env.TEAMTREE_PRIVATE_ROOT;
 Object.assign(process.env, {
   TEAMTREE_INTEGRATION: "1",
   TEST_PORT: "3211",

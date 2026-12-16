@@ -1,31 +1,57 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { stat } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
 import { Prisma } from "../generated/prisma/client";
 import { db } from "../lib/db";
 import { publicFiles, readPairs } from "../lib/files";
 
 async function run() {
   const collection = await publicFiles();
+  const root = process.env.TEAMTREE_PRIVATE_ROOT;
+  if (
+    root !== undefined &&
+    (!isAbsolute(root) || !(await lstat(root)).isDirectory())
+  )
+    throw Error("비공개 폴더 경로 오류");
+  const required =
+    root !== undefined || process.argv.includes("--require-private");
   const batches = await Promise.all(
     collection.map(async (problem) => {
-      const folder = join("private-problems", String(problem.number));
-      const exists = await stat(folder).then(
-        () => true,
+      const folder = join(root ?? "private-problems", String(problem.number));
+      const exists = await lstat(folder).then(
+        (info) => {
+          if (!info.isDirectory()) throw Error("비공개 문제 폴더 오류");
+          return true;
+        },
         (e: NodeJS.ErrnoException) => {
           if (e.code === "ENOENT") return false;
           throw e;
         },
       );
-      return {
-        problem,
-        hidden: exists ? await readPairs(join(folder, "tests")) : undefined,
-      };
+      if (!exists && required) throw Error("비공개 문제 누락");
+      const hidden = exists
+        ? await readPairs(join(folder, "tests"), "private")
+        : undefined;
+      if (hidden && required) {
+        const inputs = new Set(
+          problem.samples.map((c) => c.input.trim().replaceAll("\r\n", "\n")),
+        );
+        for (const c of hidden) {
+          const key = c.input.trim().replaceAll("\r\n", "\n");
+          if (inputs.has(key))
+            throw Error("공개 예제와 중복되거나 반복된 입력");
+          inputs.add(key);
+        }
+      }
+      return { problem, hidden };
     }),
   );
   if (process.argv.includes("--validate")) {
-    console.log(collection.length + "개 문제 형식 확인");
+    const count = batches.reduce((n, row) => n + (row.hidden?.length ?? 0), 0);
+    console.log(
+      collection.length + "개 문제 형식 확인, 비공개 케이스 " + count + "개",
+    );
     return;
   }
   await db.$transaction(

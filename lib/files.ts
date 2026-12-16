@@ -1,12 +1,20 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { metadata, type Case, type PublicProblem } from "./contracts";
 
-async function readBounded(file: string) {
-  if ((await stat(file)).size > 256 * 1024) throw Error("문제 파일 용량 초과");
-  return readFile(file, "utf8");
+const fileLimit = 256 * 1024;
+const privateInputLimit = 3 * 1024 * 1024;
+async function readBounded(file: string, limit = fileLimit) {
+  const info = await lstat(file);
+  if (!info.isFile() || info.size > limit)
+    throw Error("문제 파일 형식 또는 용량 오류");
+  return new TextDecoder("utf-8", { fatal: true }).decode(await readFile(file));
 }
-export async function readPairs(dir: string): Promise<Case[]> {
+export async function readPairs(
+  dir: string,
+  kind: "sample" | "private" = "sample",
+): Promise<Case[]> {
+  if (!(await lstat(dir)).isDirectory()) throw Error("케이스 폴더 오류");
   const names = (await readdir(dir)).sort();
   const inputs = names.filter((n) => /^[0-9]+\.in$/.test(n));
   if (
@@ -15,18 +23,24 @@ export async function readPairs(dir: string): Promise<Case[]> {
     names.length !== 2 * inputs.length
   )
     throw Error("입출력 쌍 개수 오류");
-  const cases = await Promise.all(
-    inputs.map(async (name) => {
-      const out = name.replace(/\.in$/, ".out");
-      if (!names.includes(out)) throw Error("출력 파일 누락");
-      const [input, expectedOutput] = await Promise.all([
-        readBounded(path.join(dir, name)),
-        readBounded(path.join(dir, out)),
-      ]);
-      if (!input.trim() || !expectedOutput.trim()) throw Error("빈 입출력");
-      return { order: Number.parseInt(name, 10), input, expectedOutput };
-    }),
-  );
+  const cases: Case[] = [];
+  let bytes = 0;
+  for (const name of inputs) {
+    const out = name.replace(/\.in$/, ".out");
+    if (!names.includes(out)) throw Error("출력 파일 누락");
+    const [input, expectedOutput] = await Promise.all([
+      readBounded(
+        path.join(dir, name),
+        kind === "private" ? privateInputLimit : fileLimit,
+      ),
+      readBounded(path.join(dir, out)),
+    ]);
+    if (!input.trim() || !expectedOutput.trim()) throw Error("빈 입출력");
+    bytes += Buffer.byteLength(input) + Buffer.byteLength(expectedOutput);
+    if (kind === "private" && bytes > 16 * 1024 * 1024)
+      throw Error("비공개 케이스 합계 용량 초과");
+    cases.push({ order: Number.parseInt(name, 10), input, expectedOutput });
+  }
   if (
     cases.some((c) => !Number.isSafeInteger(c.order) || c.order > 2147483647) ||
     new Set(cases.map((c) => c.order)).size !== cases.length
