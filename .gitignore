@@ -11,3 +11,7 @@ playwright-report/
 test-results/
 public/monaco/
 generated/
+.teamtree/
+backups/
+*.dump
+*.sql.gz

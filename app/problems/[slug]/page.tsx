@@ -1,3 +1,4 @@
+import { demoMode } from "@/lib/mode";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Markdown from "react-markdown";
@@ -39,6 +40,7 @@ export default async function ProblemPage({
       <Workspace
         key={p.slug}
         slug={p.slug}
+        demo={demoMode()}
         enabled={enabled}
         sampleContent={<Samples samples={p.samples} />}
         signed={!!user}

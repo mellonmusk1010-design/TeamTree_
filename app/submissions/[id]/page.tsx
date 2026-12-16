@@ -10,13 +10,12 @@ export default async function Submission({
   params: Promise<{ id: string }>;
 }) {
   const user = await viewer();
-  if (!user) notFound();
   const row = await ownedResult((await params).id, user);
   if (!row) notFound();
   return (
     <section className="container">
       <div className="crumb">
-        <Link href="/me">내 기록</Link> / 제출 상세
+        <Link href="/submissions">제출 기록</Link> / 제출 상세
       </div>
       <h1>{row.problem.title}</h1>
       <p>

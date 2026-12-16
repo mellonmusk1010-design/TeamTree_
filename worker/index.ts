@@ -2,6 +2,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Worker } from "bullmq";
 import { db } from "../lib/db";
+import { judgeEnabled } from "../lib/mode";
 import { jobs, queueName, pulseKey, redisConnection } from "../lib/queue";
 import { aggregate, judgeConfig, runCase, probe, type Report } from "./judge";
 
@@ -47,11 +48,12 @@ async function processId(id: string) {
   });
 }
 async function start() {
-  if (process.env.JUDGE_ENABLED !== "true") {
+  if (!judgeEnabled()) {
     console.log("채점 비활성");
     return;
   }
   judgeConfig();
+  await probe();
   const worker = new Worker(queueName, (job) => processId(job.data.id), {
     connection: redisConnection(),
     concurrency: 1,

@@ -22,10 +22,11 @@ export function filters(params: URLSearchParams) {
     ),
   };
 }
-export async function catalog(f: ReturnType<typeof filters>) {
+export async function catalog(f: ReturnType<typeof filters>, recent = false) {
   const size = 15;
   if (!databaseConfigured()) {
     const all = await publicFiles();
+    if (recent) all.reverse();
     const rows = all.filter(
       (p) =>
         (!f.difficulty || p.difficulty === f.difficulty) &&
@@ -69,7 +70,9 @@ export async function catalog(f: ReturnType<typeof filters>) {
     db.problem.findMany({
       where,
       select: meta,
-      orderBy: { number: "asc" },
+      orderBy: recent
+        ? [{ createdAt: "desc" }, { number: "desc" }]
+        : { number: "asc" },
       skip: (f.page - 1) * size,
       take: size,
     }),
@@ -86,6 +89,16 @@ export async function catalog(f: ReturnType<typeof filters>) {
     page: f.page,
     pages: Math.max(1, Math.ceil(total / size)),
   };
+}
+export async function publishedTitles(slugs: string[]) {
+  if (!slugs.length) return new Map<string, string>();
+  const rows = databaseConfigured()
+    ? await db.problem.findMany({
+        where: { slug: { in: slugs }, isPublished: true },
+        select: { slug: true, title: true },
+      })
+    : await publicFiles();
+  return new Map(rows.map((row) => [row.slug, row.title]));
 }
 export async function detail(slug: string): Promise<PublicProblem | null> {
   if (!databaseConfigured())

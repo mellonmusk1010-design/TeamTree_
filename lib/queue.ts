@@ -1,4 +1,5 @@
 import { Queue } from "bullmq";
+import { judgeEnabled } from "./mode";
 export const queueName = "teamtree-submissions";
 export const pulseKey = "teamtree:worker-ready";
 export function redisConnection() {
@@ -29,7 +30,7 @@ export function jobs() {
 }
 export async function judgeReady() {
   if (
-    process.env.JUDGE_ENABLED !== "true" ||
+    !judgeEnabled() ||
     !process.env.REDIS_URL ||
     !process.env.DATABASE_URL
   )

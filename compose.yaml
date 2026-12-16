@@ -9,6 +9,7 @@ x-data: &data
   REDIS_URL: redis://redis:6379
 services:
   db:
+    restart: unless-stopped
     image: postgres:16-bookworm
     environment:
       POSTGRES_DB: teamtree
@@ -22,6 +23,7 @@ services:
       timeout: 3s
       retries: 20
   redis:
+    restart: unless-stopped
     image: redis:7.4-alpine
     command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
     volumes: ["queue:/data"]
@@ -39,9 +41,18 @@ services:
     depends_on:
       db: {condition: service_healthy}
   web:
+    restart: unless-stopped
+    volumes: ["demo:/app/.teamtree"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 25s
     <<: *app
     environment:
       <<: *data
+      JUDGE_MODE: ${JUDGE_MODE:-demo}
       JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
       AUTH_SECRET: ${AUTH_SECRET:-}
@@ -54,9 +65,12 @@ services:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
   worker:
+    profiles: ["judge"]
+    restart: unless-stopped
     <<: *app
     environment:
       <<: *data
+      JUDGE_MODE: ${JUDGE_MODE:-demo}
       JUDGE_ENABLED: ${JUDGE_ENABLED:-false}
       JUDGE_URL: ${JUDGE_URL:-}
       JUDGE_TOKEN: ${JUDGE_TOKEN:-}
@@ -74,3 +88,4 @@ networks:
 volumes:
   pgdata: {}
   queue: {}
+  demo: {}

@@ -3,6 +3,28 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  linux-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 시연 서버 기동과 PostgreSQL 복원 검사
+        run: |
+          set -eu
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          docker compose -f docker-compose.yml config --quiet
+          docker compose config --quiet
+          docker compose up -d --build
+          docker compose ps -a
+          sh scripts/health-check.sh | tee "$RUNNER_TEMP/health.json"
+          jq -e '.ok and .database=="ok" and .judge=="demo"' "$RUNNER_TEMP/health.json"
+          curl -fsS -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+            --data '{"language":"C","sourceCode":"demo","problemSlug":"relay-window"}' \
+            http://127.0.0.1:3000/api/submissions | jq -e '.status=="DEMO"'
+          backup=$(sh scripts/backup-db.sh)
+          docker compose exec -T db createdb -U teamtree restore_check
+          docker compose exec -T db pg_restore --exit-on-error -U teamtree -d restore_check < "$backup"
+          docker compose exec -T db psql -U teamtree -d restore_check -Atc 'SELECT count(*) FROM "Problem" WHERE "isPublished"' | grep -Ex '[5-9]|[1-9][0-9]+'
   verify:
     runs-on: ubuntu-latest
     services:

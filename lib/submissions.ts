@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { demoMode } from "./mode";
+import { demoHistory, demoResult, submitDemo } from "./demo";
 import { viewer } from "./auth";
 import { submissionBody } from "./contracts";
 import { fail, readJson } from "./http";
@@ -18,12 +20,17 @@ export const resultSelect = {
   problem: { select: { title: true, slug: true } },
 } as const;
 export async function submit(req: Request, mode: Mode) {
-  const user = await viewer();
-  if (!user) return fail("로그인이 필요합니다.", 401);
   try {
+    const user = await viewer();
     const body = await readJson(req, submissionBody);
+    if (demoMode())
+      return await submitDemo(body.problemSlug, body.language, mode, user?.id);
+    if (!user) return fail("로그인이 필요합니다.", 401);
     if (!(await judgeReady()))
-      return fail("채점 서버 미구축 또는 연결 끊김", 503);
+      return Response.json(
+        { code: "JUDGE_UNAVAILABLE", error: "채점 서버에 연결할 수 없습니다." },
+        { status: 503 },
+      );
     const row = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
       const problem = await tx.problem.findFirst({
@@ -81,13 +88,13 @@ export async function personalHistory(userId: string, cursor?: string) {
   if (
     cursor &&
     !(await db.submission.findFirst({
-      where: { userId, id: cursor },
+      where: { userId, id: cursor, problem: { isPublished: true } },
       select: { id: true },
     }))
   )
     return null;
   const rows = await db.submission.findMany({
-    where: { userId },
+    where: { userId, problem: { isPublished: true } },
     select: resultSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 21,
@@ -100,10 +107,20 @@ export async function personalHistory(userId: string, cursor?: string) {
 }
 export async function ownedResult(
   id: string,
-  user: { id: string; admin: boolean },
+  user: { id: string; admin: boolean } | null,
 ) {
+  if (demoMode()) return demoResult(id, user?.id);
+  if (!user) return null;
   return db.submission.findFirst({
-    where: { id, ...(!user.admin && { userId: user.id }) },
+    where: {
+      id,
+      problem: { isPublished: true },
+      ...(!user.admin && { userId: user.id }),
+    },
     select: resultSelect,
   });
+}
+export async function history(userId?: string, cursor?: string) {
+  if (demoMode()) return demoHistory(userId);
+  return userId ? personalHistory(userId, cursor) : null;
 }

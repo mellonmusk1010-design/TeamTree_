@@ -11,6 +11,12 @@ globalThis.fetch = async (url, options) => {
   if (address.origin !== "https://judge.invalid") return original(url, options);
   if (address.pathname === "/version")
     return Response.json({ version: "contract-fixture" });
+  if (address.pathname === "/languages")
+    return Response.json([
+      { id: 1, name: "C (test)" },
+      { id: 2, name: "Python (test)" },
+      { id: 3, name: "Java (test)" },
+    ]);
   if (options?.method === "POST") {
     const payload = JSON.parse(options.body);
     if (

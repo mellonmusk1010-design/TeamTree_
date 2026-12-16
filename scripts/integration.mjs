@@ -20,6 +20,7 @@ Object.assign(process.env, {
   AUTH_GITHUB_SECRET: "test",
   ADMIN_GITHUB_IDS: randomUUID(),
   JUDGE_ENABLED: "true",
+  JUDGE_MODE: "judge0",
   JUDGE_URL: "https://judge.invalid",
   JUDGE_TOKEN: "fixture-only",
   JUDGE_LANGUAGE_C: "1",

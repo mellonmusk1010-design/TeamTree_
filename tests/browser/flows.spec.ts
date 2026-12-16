@@ -74,9 +74,16 @@ test("실제 Monaco 입력, 언어별 저장과 새로고침 복원", async ({ p
   await page.reload();
   await expect(editor).toContainText("print(123)");
   await expect(
-    page.getByRole("button", { name: "제출", exact: true }),
-  ).toBeDisabled();
-  await expect(page.getByText("채점 서버 미구축 · 시연 모드")).toBeVisible();
+    page.getByText("시연 모드 — 실제 채점 서버 연결 전"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "시연 제출" }).click();
+  await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
+  await page.getByText("제출 상세 보기").click();
+  await page.reload();
+  await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
+  await page.goto("/submissions");
+  await expect(page.getByText("DEMO · 미실행")).toBeVisible();
+  await expect(page.getByText("PYTHON · 시연 제출")).toBeVisible();
 });
 test("모바일 작업 전환과 익명 API 권한", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -86,8 +93,12 @@ test("모바일 작업 전환과 익명 API 권한", async ({ page, request }) =
   await page.getByRole("button", { name: "예제 입출력" }).click();
   await expect(page.locator(".output").getByText("입력 1")).toBeVisible();
   await page.getByRole("button", { name: "실행 결과" }).click();
-  await expect(page.getByText("채점 서버 미구축 · 시연 모드")).toBeVisible();
-  await expect(page.getByRole("button", { name: "예제 실행" })).toBeDisabled();
+  await expect(
+    page.getByText("시연 모드 — 실제 채점 서버 연결 전"),
+  ).toBeVisible();
+  await page.getByLabel("작성 언어").selectOption("JAVA");
+  await page.getByRole("button", { name: "예제 시연" }).click();
+  await expect(page.getByText("DEMO · 코드 미실행")).toBeVisible();
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "내 기록" })).toBeVisible();
   const p = await (await request.get("/api/problems/rack-route")).json();
@@ -98,8 +109,8 @@ test("모바일 작업 전환과 익명 API 권한", async ({ page, request }) =
     (
       await request.post("/api/submissions", { data: { verdict: "AC" } })
     ).status(),
-  ).toBe(401);
-  expect((await request.get("/api/me/submissions")).status()).toBe(401);
+  ).toBe(400);
+  expect((await request.get("/api/me/submissions")).status()).toBe(200);
   expect(
     (
       await request.patch("/api/admin/problems/rack-route", {
@@ -107,4 +118,38 @@ test("모바일 작업 전환과 익명 API 권한", async ({ page, request }) =
       })
     ).status(),
   ).toBe(401);
+});
+test("게스트 간 기록 격리와 요청 제한, 비공개 문제 및 위조 판정 거부", async ({
+  page,
+  request,
+}) => {
+  const health = await (await request.get("/api/health")).json();
+  expect(health).toMatchObject({ ok: true, judge: "demo" });
+  const data = {
+    problemSlug: "peak-traffic",
+    language: "C",
+    sourceCode: "not executable: test only",
+  };
+  const submit = (extra = {}) =>
+    request.post("/api/submissions", { data: { ...data, ...extra } });
+  expect((await submit({ problemSlug: "unpublished" })).status()).toBe(404);
+  expect((await submit({ verdict: "AC" })).status()).toBe(400);
+  const first = await submit();
+  expect(first.status()).toBe(201);
+  const { id } = await first.json();
+  const path = "/api/submissions/" + id;
+  const row = await (await request.get(path)).json();
+  expect(row).toMatchObject({
+    status: "DEMO",
+    verdict: null,
+    timeMs: null,
+    memoryKb: null,
+  });
+  expect(row).not.toHaveProperty("sourceCode");
+  expect((await page.request.get(path)).status()).toBe(404);
+  expect(
+    (await (await page.request.get("/api/submissions")).json()).items,
+  ).toEqual([]);
+  for (let i = 0; i < 5; i++) expect((await submit()).status()).toBe(201);
+  expect((await submit()).status()).toBe(429);
 });

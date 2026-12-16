@@ -14,7 +14,7 @@ export function ResultPanel({
   const [row, setRow] = useState(initial),
     [error, setError] = useState("");
   useEffect(() => {
-    if (initial?.status === "FINISHED") return;
+    if (initial?.status === "FINISHED" || initial?.status === "DEMO") return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
@@ -33,7 +33,7 @@ export function ResultPanel({
           const next: Result = await response.json();
           setRow(next);
           setError("");
-          if (next.status === "FINISHED") {
+          if (next.status === "FINISHED" || next.status === "DEMO") {
             onDone?.(false);
             return;
           }
@@ -52,17 +52,28 @@ export function ResultPanel({
   return (
     <div aria-live="polite">
       <strong>
-        {row?.verdict
-          ? row.verdict + " · " + verdictLabels[row.verdict]
-          : row?.status === "RUNNING"
-            ? "채점 중"
-            : "대기 중"}
+        {row?.status === "DEMO"
+          ? "DEMO · 코드 미실행"
+          : row?.verdict
+            ? row.verdict + " · " + verdictLabels[row.verdict]
+            : row?.status === "RUNNING"
+              ? "채점 중"
+              : "대기 중"}
       </strong>
-      <p>
-        {row?.mode === "SAMPLE" ? "공개 예제" : "공식 제출"} · 시간{" "}
-        {row?.timeMs == null ? "—" : row.timeMs + " ms"} · 메모리{" "}
-        {row?.memoryKb == null ? "—" : row.memoryKb + " KB"}
-      </p>
+      {row && (
+        <p>
+          {row?.mode === "SAMPLE"
+            ? "공개 예제"
+            : row?.status === "DEMO"
+              ? "시연 제출"
+              : "공식 제출"}{" "}
+          · 시간 {row?.timeMs == null ? "—" : row.timeMs + " ms"} · 메모리{" "}
+          {row?.memoryKb == null ? "—" : row.memoryKb + " KB"}
+        </p>
+      )}
+      {row?.status === "DEMO" && (
+        <p>요청만 저장했습니다. 정답 여부는 판정하지 않았습니다.</p>
+      )}
       {row?.errorSummary && <p>{row.errorSummary}</p>}
       {error && <p>{error}</p>}
       {onDone && <Link href={"/submissions/" + id}>제출 상세 보기</Link>}

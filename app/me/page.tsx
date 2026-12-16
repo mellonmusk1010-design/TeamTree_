@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { viewer, authReady, signIn } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { personalHistory } from "@/lib/submissions";
+import { demoMode } from "@/lib/mode";
+import { history } from "@/lib/submissions";
 import { verdictLabels } from "@/lib/contracts";
 export const metadata = { title: "내 기록" };
 export default async function Me({
@@ -10,25 +11,32 @@ export default async function Me({
   searchParams: Promise<{ cursor?: string }>;
 }) {
   const user = await viewer();
-  const list = user
-    ? await personalHistory(user.id, (await searchParams).cursor)
-    : null;
-  const solved = user
-    ? await db.submission.findMany({
-        where: {
-          userId: user.id,
-          mode: "OFFICIAL",
-          verdict: "AC",
-          problem: { isPublished: true },
-        },
-        distinct: ["problemId"],
-        select: { problem: { select: { slug: true, title: true } } },
-      })
-    : [];
+  const demo = demoMode();
+  const list = await history(user?.id, (await searchParams).cursor);
+  const solved =
+    user && !demo
+      ? await db.submission.findMany({
+          where: {
+            userId: user.id,
+            mode: "OFFICIAL",
+            verdict: "AC",
+            problem: { isPublished: true },
+          },
+          distinct: ["problemId"],
+          select: { problem: { select: { slug: true, title: true } } },
+        })
+      : [];
   return (
     <section className="container">
       <h1>내 기록</h1>
-      {!user ? (
+      {demo && (
+        <p>
+          시연 모드 — 실제 채점 서버 연결 전 ·{" "}
+          {user ? "내 계정" : "이 브라우저의 게스트 세션"}에서 최근 7일간 요청한
+          기록을 최대 20개까지 표시합니다. 코드는 실행되지 않습니다.
+        </p>
+      )}
+      {!user && !demo ? (
         <div className="historyPrompt">
           <h2>
             {authReady()
@@ -65,6 +73,7 @@ export default async function Me({
                   <tr>
                     <th>문제</th>
                     <th>판정</th>
+                    <th>실행 시간 · 메모리</th>
                     <th>제출 시각</th>
                   </tr>
                 </thead>
@@ -80,15 +89,25 @@ export default async function Me({
                         </Link>
                         <small>
                           {s.language} ·{" "}
-                          {s.mode === "SAMPLE" ? "공개 예제" : "공식 제출"}
+                          {s.mode === "SAMPLE"
+                            ? "공개 예제"
+                            : demo
+                              ? "시연 제출"
+                              : "공식 제출"}
                         </small>
                       </td>
                       <td>
-                        {s.verdict
-                          ? verdictLabels[s.verdict]
-                          : s.status === "QUEUED"
-                            ? "대기 중"
-                            : "채점 중"}
+                        {s.status === "DEMO"
+                          ? "DEMO · 미실행"
+                          : s.verdict
+                            ? verdictLabels[s.verdict]
+                            : s.status === "QUEUED"
+                              ? "대기 중"
+                              : "채점 중"}
+                      </td>
+                      <td>
+                        {s.timeMs == null ? "—" : s.timeMs + " ms"} ·{" "}
+                        {s.memoryKb == null ? "—" : s.memoryKb + " KB"}
                       </td>
                       <td>
                         {s.createdAt.toLocaleString("ko-KR", {
@@ -108,19 +127,28 @@ export default async function Me({
             </p>
           )}
           {list?.nextCursor && (
-            <Link href={"/me?cursor=" + list.nextCursor}>이전 제출 보기</Link>
+            <Link href={"/submissions?cursor=" + list.nextCursor}>
+              이전 제출 보기
+            </Link>
           )}
-          <h2>해결한 문제 · {solved.length}</h2>
-          {solved.length ? (
-            <div className="tags">
-              {solved.map((r) => (
-                <Link href={"/problems/" + r.problem.slug} key={r.problem.slug}>
-                  {r.problem.title}
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p>아직 해결한 문제가 없습니다.</p>
+          {!demo && (
+            <>
+              <h2>해결한 문제 · {solved.length}</h2>
+              {solved.length ? (
+                <div className="tags">
+                  {solved.map((r) => (
+                    <Link
+                      href={"/problems/" + r.problem.slug}
+                      key={r.problem.slug}
+                    >
+                      {r.problem.title}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p>아직 해결한 문제가 없습니다.</p>
+              )}
+            </>
           )}
         </>
       )}

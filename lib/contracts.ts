@@ -35,7 +35,7 @@ export const verdictLabels = {
 };
 export type Result = {
   id: string;
-  status: "QUEUED" | "RUNNING" | "FINISHED";
+  status: "QUEUED" | "RUNNING" | "FINISHED" | "DEMO";
   verdict: keyof typeof verdictLabels | null;
   timeMs: number | null;
   memoryKb: number | null;

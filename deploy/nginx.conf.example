@@ -1,0 +1,30 @@
+# http 블록 안에서 사용한다. 기존 설정과 충돌하지 않는 이름과 인증서 경로를 지정한다.
+limit_req_zone $binary_remote_addr zone=teamtree_submit:10m rate=30r/m;
+
+server {
+    listen 80;
+    server_name judge.example.org;
+    return 301 https://judge.example.org$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name judge.example.org;
+    ssl_certificate /etc/letsencrypt/live/judge.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/judge.example.org/privkey.pem;
+    client_max_body_size 400k;
+    limit_req_status 429;
+    proxy_set_header Host judge.example.org;
+    proxy_set_header X-Forwarded-Host judge.example.org;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_http_version 1.1;
+
+    location ~ ^/api/(submissions|sample-runs)/?$ {
+        limit_req zone=teamtree_submit burst=10 nodelay;
+        proxy_pass http://127.0.0.1:3000;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+    }
+}

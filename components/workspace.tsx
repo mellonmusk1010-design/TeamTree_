@@ -90,6 +90,7 @@ export function Workspace({
   slug,
   owner,
   enabled,
+  demo,
   signed,
   sampleContent,
   children,
@@ -97,6 +98,7 @@ export function Workspace({
   slug: string;
   owner: string;
   enabled: boolean;
+  demo: boolean;
   signed: boolean;
   sampleContent: React.ReactNode;
   children: React.ReactNode;
@@ -120,6 +122,7 @@ export function Workspace({
     if (lock.current || active) return;
     lock.current = true;
     setPosting(true);
+    setId("");
     setPanel("result");
     setError("");
     try {
@@ -146,11 +149,13 @@ export function Workspace({
       setPosting(false);
     }
   }
-  const unavailable = !enabled
-    ? "채점 서버 미구축 · 시연 모드"
-    : !signed
-      ? "로그인 후 실행할 수 있습니다."
-      : "";
+  const unavailable = demo
+    ? ""
+    : !enabled
+      ? "채점 서버 연결 불가"
+      : !signed
+        ? "로그인 후 실행할 수 있습니다."
+        : "";
   const disabled = Boolean(unavailable) || posting || active;
   return (
     <>
@@ -252,6 +257,11 @@ export function Workspace({
             onSaveStatus={setSaved}
           />
           <div className={styles.actions}>
+            {demo && (
+              <span className={styles.availability}>
+                시연 모드 — 실제 채점 서버 연결 전
+              </span>
+            )}
             {unavailable && (
               <span id="judge-state" className={styles.availability}>
                 {unavailable}
@@ -264,14 +274,14 @@ export function Workspace({
               onClick={() => submit(true)}
             >
               <Play size={14} />
-              예제 실행
+              {demo ? "예제 시연" : "예제 실행"}
             </Button>
             <Button
               disabled={disabled}
               aria-describedby={unavailable ? "judge-state" : undefined}
               onClick={() => submit(false)}
             >
-              제출
+              {demo ? "시연 제출" : "제출"}
             </Button>
           </div>
           <section className={`output ${styles.output}`} aria-label="실행 정보">
@@ -309,7 +319,7 @@ export function Workspace({
               hidden={panel !== "result"}
             >
               {error && <p role="alert">{error}</p>}
-              {id ? (
+              {error ? null : id ? (
                 <ResultPanel key={id} id={id} onDone={setActive} />
               ) : (
                 <p>

@@ -6,9 +6,10 @@ export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ slug: string }> },
 ) {
-  const user = await viewer();
-  if (!user?.admin) return fail("운영자 권한이 필요합니다.", user ? 403 : 401);
   try {
+    const user = await viewer();
+    if (!user?.admin)
+      return fail("운영자 권한이 필요합니다.", user ? 403 : 401);
     const data = await readJson(
       req,
       z.strictObject({ isPublished: z.boolean() }),

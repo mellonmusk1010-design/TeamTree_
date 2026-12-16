@@ -15,6 +15,8 @@ test("공개 카탈로그의 문제 번호와 공개 예제 회귀 검사", asyn
       [1001, "3"],
       [1002, "3"],
       [1003, "2"],
+      [1004, "4"],
+      [1005, "2 12"],
     ],
   );
 });
@@ -111,4 +113,24 @@ test("첫 실패에서 중단하고 빈 케이스의 AC를 거부", async () => 
 });
 test("기본 실행 게이트 닫힘", () => {
   assert.throws(() => judgeConfig());
+});
+test("로컬 웹 요청의 호스트와 포트를 모두 확인", async () => {
+  const req = (origin: string) =>
+    new Request("http://localhost:3207/api/submissions", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:3207",
+        origin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(valid),
+    });
+  const own = process.env.AUTH_URL
+    ? new URL(process.env.AUTH_URL).origin
+    : "http://127.0.0.1:3207";
+  assert.deepEqual(await readJson(req(own), submissionBody), valid);
+  await assert.rejects(
+    readJson(req("http://127.0.0.1:3218"), submissionBody),
+    (e: Response) => e.status === 403,
+  );
 });

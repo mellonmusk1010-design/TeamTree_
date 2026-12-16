@@ -8,7 +8,7 @@ COPY scripts/editor-assets.mjs ./scripts/editor-assets.mjs
 RUN npm ci --no-fund --no-audit
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN npm run build && mkdir -p /app/.teamtree && chown node:node /app/.teamtree
 USER node
 EXPOSE 3000
 CMD ["npm","start"]

@@ -1,5 +1,6 @@
 import type { Language, Verdict } from "../generated/prisma/client";
 import type { Case } from "../lib/contracts";
+import { judgeEnabled } from "../lib/mode";
 export type Report = {
   verdict: Verdict;
   timeMs: number | null;
@@ -46,7 +47,7 @@ export function classify(
   return { verdict, timeMs, memoryKb };
 }
 export function judgeConfig() {
-  if (process.env.JUDGE_ENABLED !== "true") throw Error("채점 비활성");
+  if (!judgeEnabled()) throw Error("채점 비활성");
   const url = new URL(process.env.JUDGE_URL ?? "");
   const token = process.env.JUDGE_TOKEN;
   const languages = {
@@ -74,7 +75,23 @@ async function request(path: string, init: RequestInit = {}) {
   return res.json();
 }
 export async function probe() {
-  return request("/version");
+  const [version, list] = await Promise.all([
+    request("/version"),
+    request("/languages"),
+  ]);
+  const ids = judgeConfig().languages;
+  const patterns = { C: /^C(?:\s|$)/, PYTHON: /^Python\b/i, JAVA: /^Java\b/i };
+  if (
+    !version?.version ||
+    !Array.isArray(list) ||
+    !(Object.keys(ids) as Language[]).every((lang) =>
+      list.some(
+        (item) => item.id === ids[lang] && patterns[lang].test(item.name),
+      ),
+    )
+  )
+    throw Error("채점 호스트 또는 언어 설정 오류");
+  return version;
 }
 export async function runCase(
   source: string,
@@ -120,7 +137,7 @@ export async function aggregate(
   cases: Case[],
   execute: (c: Case) => Promise<Report>,
 ): Promise<Report> {
-  if (!cases.length) throw Error("케이스 누락");
+  if (!cases.length || cases.length > 100) throw Error("케이스 수 오류");
   let timeMs: number | null = null,
     memoryKb: number | null = null;
   for (const c of cases) {

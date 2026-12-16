@@ -10,8 +10,8 @@ export function Navigation({ admin }: { admin: boolean }) {
       active: path === "/" || path.startsWith("/problems"),
     },
     {
-      href: "/me",
-      label: "내 기록",
+      href: "/submissions",
+      label: "제출 기록",
       active: path === "/me" || path.startsWith("/submissions"),
     },
     ...(admin

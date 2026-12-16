@@ -1,0 +1,12 @@
+{
+  "number": 1004,
+  "slug": "packet-labels",
+  "title": "사라진 패킷 번호",
+  "difficulty": "입문",
+  "tags": [
+    "배열",
+    "구현"
+  ],
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256
+}

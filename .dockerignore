@@ -10,3 +10,8 @@ public/monaco
 test-results
 *.tsbuildinfo
 generated
+.teamtree
+backups
+*.dump
+*.sql.gz
+playwright-report

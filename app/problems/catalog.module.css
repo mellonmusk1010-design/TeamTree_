@@ -1,3 +1,23 @@
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  margin-top: 10px;
+  font-size: 14px;
+}
+.intro a {
+  color: var(--accent);
+  font-weight: 650;
+}
+.table tbody tr:hover {
+  background: #f6f9ff;
+}
+.table .statusColumn {
+  font-size: 12px;
+}
 .catalog {
   max-width: 1240px;
 }

@@ -1,0 +1,12 @@
+{
+  "number": 1005,
+  "slug": "peak-traffic",
+  "title": "트래픽이 가장 많은 구간",
+  "difficulty": "기초",
+  "tags": [
+    "누적 합",
+    "슬라이딩 윈도우"
+  ],
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256
+}
