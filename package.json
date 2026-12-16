@@ -2,6 +2,7 @@
   "name": "teamtree",
   "version": "0.1.0",
   "private": true,
+  "repository": "git+https://github.com/mellonmusk1010-design/TeamTree_.git",
   "scripts": {
     "postinstall": "prisma generate && node scripts/editor-assets.mjs",
     "dev": "next dev --webpack",

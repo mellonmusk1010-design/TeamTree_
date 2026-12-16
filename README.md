@@ -1,5 +1,7 @@
 # TeamTree
 
+공식 저장소는 [mellonmusk1010-design/TeamTree_](https://github.com/mellonmusk1010-design/TeamTree_)의 `main`이다.
+
 선린인터넷고등학교 팀로그의 알고리즘 온라인 저지. 공개 문제 3개를 읽고 C·Python·Java 풀이를 작성할 수 있다.
 
 ## 바로 실행
